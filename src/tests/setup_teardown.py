@@ -9,6 +9,7 @@ from src.scripts.database import create, migrate, drop
 
 @pytest.fixture(autouse=True)
 def db_setup_teardown():
+    drop(force_drop=True)
     create()
     migrate()
     yield
