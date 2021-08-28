@@ -27,14 +27,3 @@ def login(user: UserIn, session: Session = Depends(get_db)):
     user = authenticate_user(session, user.username, user.password)
     access_token = create_access_token(user.username)
     return Token(jwt=access_token)
-
-
-# @auth_router.post(
-#     '/verify_token',
-#     response_model=UserOut,
-#     responses={
-#         **get_api_error_docs(InvalidToken),
-#     }
-# )
-# def verify(jwt: TokenData = Depends(requires_access_token)):
-#     return UserOut(username=jwt.sub)
