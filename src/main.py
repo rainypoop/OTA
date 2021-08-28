@@ -1,0 +1,25 @@
+import uvicorn
+from fastapi import FastAPI
+
+from src.api.handlers.exception import api_error_handler
+from src.api.routers.auth import auth_router
+from src.config.config import get_settings
+from src.core.exceptions import APIError
+
+settings = get_settings()
+
+
+def get_app() -> FastAPI:
+    app = FastAPI(**settings.api_metadata.dict())
+
+    # Add routers
+    app.include_router(auth_router)
+
+    # Add exception handlers
+    app.add_exception_handler(APIError, api_error_handler)
+
+    return app
+
+
+if __name__ == '__main__':
+    uvicorn.run(get_app(), host="0.0.0.0", port=settings.port, log_level="info")

@@ -1,0 +1,71 @@
+from fastapi import status
+
+
+class APIError(Exception):
+    """
+    General Error for the API
+    """
+    msg: str
+    status_code: int = 400
+
+    def __init__(self, msg: str):
+        self.msg = msg
+
+    def __str__(self):
+        return self.msg
+
+
+class UsernameTakenError(APIError):
+    status_code = status.HTTP_409_CONFLICT
+    msg = f"Username is already taken."
+
+    def __init__(self):
+        pass
+
+
+class InvalidUserCredentials(APIError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    msg = "Username or password is incorrect."
+
+    def __init__(self):
+        pass
+
+
+class UserNotRegisteredError(APIError):
+    status_code = status.HTTP_404_NOT_FOUND
+    msg = f"User account does not exist."
+
+    def __init__(self):
+        pass
+
+
+class UserDeletedError(APIError):
+    status_code = status.HTTP_410_GONE
+    msg = f"User account has been deleted."
+
+    def __init__(self):
+        pass
+
+
+class InvalidAuthenticationScheme(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"Invalid authentication scheme."
+
+    def __init__(self):
+        pass
+
+
+class InvalidAuthorization(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"Invalid authorization code."
+
+    def __init__(self):
+        pass
+
+
+class InvalidToken(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"Invalid or expired token."
+
+    def __init__(self):
+        pass

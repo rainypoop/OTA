@@ -1,0 +1,11 @@
+pydantic==1.8.2
+python-dotenv==0.19.0
+python-jose[cryptography]==3.3.0
+alembic==1.6.5
+SQLAlchemy==1.4.23
+pg8000==1.21.0
+fastapi==0.68.0
+passlib==1.7.4
+starlette==0.14.2
+toml==0.10.2
+uvicorn==0.15.0
