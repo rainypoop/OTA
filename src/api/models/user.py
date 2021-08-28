@@ -9,7 +9,7 @@ class User(TimeMixin, Base):
     __tablename__ = 'user'
     id = Column(Integer, primary_key=True)
     username = Column(String(30), nullable=False, unique=True)
-    password = Column(String, nullable=False)
+    password = Column(String(60), nullable=False)
     role_id = Column(Integer, ForeignKey('role.id'))
 
     role = relationship('Role', backref='user')
