@@ -1,4 +1,6 @@
+from src.api.models.role import Role
+
 ROLE_SEEDS = [
-    {'role': 'admin'},
-    {'role': 'texter'}
+    {'role': Role.ADMIN},
+    {'role': Role.TEXTER}
 ]
