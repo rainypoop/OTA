@@ -93,3 +93,11 @@ class InvalidToken(APIError):
 
     def __init__(self):
         pass
+
+
+class InvalidRole(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"User role is not allowed."
+
+    def __init__(self):
+        pass
