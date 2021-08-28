@@ -47,6 +47,30 @@ class UserDeletedError(APIError):
         pass
 
 
+class ResourceDuplicateError(APIError):
+    status_code = status.HTTP_409_CONFLICT
+    msg = f"The specified resource is already existing."
+
+    def __init__(self):
+        pass
+
+
+class ResourceDeletedError(APIError):
+    status_code = status.HTTP_410_GONE
+    msg = f"The specified resource has been deleted."
+
+    def __init__(self):
+        pass
+
+
+class ResourceNotFoundError(APIError):
+    status_code = status.HTTP_404_NOT_FOUND
+    msg = f"The specified resource is not found."
+
+    def __init__(self):
+        pass
+
+
 class InvalidAuthenticationScheme(APIError):
     status_code = status.HTTP_403_FORBIDDEN
     msg = f"Invalid authentication scheme."
