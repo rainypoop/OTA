@@ -37,8 +37,8 @@ class Settings(BaseModel):
 
     # Database server settings
     database_host: str = 'localhost'
-    database_port: int = 5432
-    database_username: str = 'postgres'
+    database_port: int = 3306
+    database_username: str = 'user'
     database_password: str = '123456'
 
     # JWT Expiry
