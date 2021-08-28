@@ -17,20 +17,19 @@ depends_on = None
 
 
 def upgrade():
-    with op.get_context().autocommit_block():
-        op.create_table('message',
-        sa.Column('event_id', sa.Integer(), nullable=False),
-        sa.Column('message', sa.Text(), nullable=False),
-        sa.Column('sender_id', sa.Integer(), nullable=False),
-        sa.Column('texter_id', sa.Integer(), nullable=True),
-        sa.Column('is_finished', sa.Boolean(), nullable=False),
-        sa.Column('created_at', sa.DateTime(), nullable=False),
-        sa.Column('updated_at', sa.DateTime(), nullable=False),
-        sa.Column('deleted_at', sa.DateTime(), nullable=True),
-        sa.ForeignKeyConstraint(['sender_id'], ['user.id'], ),
-        sa.ForeignKeyConstraint(['texter_id'], ['user.id'], ),
-        sa.PrimaryKeyConstraint('event_id')
-        )
+    op.create_table('message',
+    sa.Column('event_id', sa.Integer(), nullable=False),
+    sa.Column('message', sa.Text(), nullable=False),
+    sa.Column('sender_id', sa.Integer(), nullable=False),
+    sa.Column('texter_id', sa.Integer(), nullable=True),
+    sa.Column('is_finished', sa.Boolean(), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['sender_id'], ['user.id'], ),
+    sa.ForeignKeyConstraint(['texter_id'], ['user.id'], ),
+    sa.PrimaryKeyConstraint('event_id')
+    )
 
 
 def downgrade():
