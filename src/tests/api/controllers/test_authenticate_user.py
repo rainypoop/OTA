@@ -4,7 +4,8 @@ import pytest
 
 from src.tests.setup_teardown import db_setup_teardown
 from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
-from src.api.controllers.auth import authenticate_user, create_access_token
+from src.api.controllers.auth import authenticate_user, create_access_token, decode_access_token
+from src.api.schema.auth import TokenData
 from src.orm.db_setup import DBSession
 
 
@@ -46,6 +47,20 @@ def test_success_create_access_token():
 
 
 def test_fail_create_access_token():
+    with pytest.raises(AttributeError):
+        create_access_token(object)
+
+
+def test_success_decode_create_access_token():
     admin = authenticate_user(DBSession(), 'admin', '123456')
     token = create_access_token(admin)
-    assert token is not None
+    decoded = decode_access_token(token)
+
+    assert decoded is not None
+    assert type(decoded) == TokenData
+
+
+def test_fail_decode_create_access_token():
+    decoded = decode_access_token("str")
+
+    assert not decoded
