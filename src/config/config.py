@@ -9,7 +9,7 @@ from src.scripts.settings import read_toml
 _settings: Union[Settings, None] = None
 
 API_METADATA = APIMetadata(
-    title="Project Name!",
+    title="MessageBlastingAPI",
     version="1.0"
 )
 

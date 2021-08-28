@@ -1,6 +1,6 @@
-# FastAPI-Boilerplate
+# MessageBlastingAPI
 
-Boilerplate for FastAPI projects.
+Messages for everybody!
 
 # Project Structure
 
