@@ -13,10 +13,10 @@ def create():
         print(f'Database `{_settings.database_name}` created!')
 
 
-def drop():
+def drop(force_drop: bool = False):
     if database_exists(_settings.database_url):
-        if input("Are you sure? (y/n)") == "y":
-            if input("Are you really sure? (y/n)") == "y":
+        if force_drop or input("Are you sure? (y/n)") == "y":
+            if force_drop or input("Are you really sure? (y/n)") == "y":
                 drop_database(_settings.database_url)
                 print(f'Database `{_settings.database_name}` dropped!')
 
