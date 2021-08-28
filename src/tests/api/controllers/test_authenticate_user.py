@@ -1,0 +1,51 @@
+from datetime import datetime
+
+import pytest
+
+from src.tests.setup_teardown import db_setup_teardown
+from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
+from src.api.controllers.auth import authenticate_user, create_access_token
+from src.orm.db_setup import DBSession
+
+
+def test_authenticate_user_admin():
+    admin = authenticate_user(DBSession(), 'admin', '123456')
+    assert admin is not None
+    assert admin.role_id == 1
+
+
+def test_authenticate_user_texter():
+    texter = authenticate_user(DBSession(), 'user', '123456')
+    assert texter is not None
+    assert texter.role_id == 2
+
+
+def test_authenticate_user_not_exists():
+    with pytest.raises(UserNotRegisteredError):
+        authenticate_user(DBSession(), 'missing', '123456')
+
+
+def test_authenticate_user_wrong_password():
+    with pytest.raises(InvalidUserCredentials):
+        authenticate_user(DBSession(), 'admin', '1234567')
+
+
+def test_authenticate_user_deleted():
+    with pytest.raises(UserDeletedError):
+        user = authenticate_user(db := DBSession(), 'user', '123456')
+        user.deleted_at = datetime.utcnow()
+        db.commit()
+
+        authenticate_user(db, 'user', '123456')
+
+
+def test_success_create_access_token():
+    admin = authenticate_user(DBSession(), 'admin', '123456')
+    token = create_access_token(admin)
+    assert token is not None
+
+
+def test_fail_create_access_token():
+    admin = authenticate_user(DBSession(), 'admin', '123456')
+    token = create_access_token(admin)
+    assert token is not None
