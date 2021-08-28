@@ -1,5 +1,3 @@
-import logging
-
 import pytest
 
 from src.config.config import get_settings
@@ -10,7 +8,7 @@ from src.orm.db_setup import DBSession
 from src.scripts.database import create, migrate, drop
 
 
-@pytest.fixture(autouse=True, scope="module")
+@pytest.fixture(autouse=True, scope="session")
 def db_setup_teardown():
     drop(force_drop=True)
     create()
