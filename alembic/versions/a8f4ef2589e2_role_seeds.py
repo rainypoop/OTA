@@ -8,8 +8,8 @@ Create Date: 2021-08-28 21:46:34.240999
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
+from src.api.controllers.role import create_role
 from src.api.models.role import Role
 from src.seeds.role_seeds import ROLE_SEEDS
 
@@ -20,7 +20,8 @@ depends_on = None
 
 
 def upgrade():
-    op.bulk_insert(Role.__table__, ROLE_SEEDS)
+    with op.get_context().autocommit_block():
+        op.bulk_insert(Role.__table__, ROLE_SEEDS)
 
 
 def downgrade():
