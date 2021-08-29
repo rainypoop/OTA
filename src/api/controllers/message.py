@@ -35,7 +35,7 @@ def create_message(session: Session, event_id: int, message: str, phone_numbers:
         raise MessagePhoneNumberInvalid
 
 
-def get_phone_numbers_by_event_id(session: Session, event_id: int):
+def get_phone_numbers_by_event_id(session: Session, event_id: int) -> List[MessagePhoneNumber]:
     return session.query(MessagePhoneNumber).filter(MessagePhoneNumber.event_id == event_id).all()
 
 
