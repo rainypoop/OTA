@@ -38,8 +38,8 @@ class MessageStatus(BaseModel):
 
 class MessageAcknowledge(BaseModel):
     event_id: int
-    phone_number: str
+    phone_numbers: List[str]
 
-    @validator('phone_number', each_item=True)
+    @validator('phone_numbers', each_item=True)
     def convert_to_national_number(cls, value):
         return convert_to_national_number(value)
