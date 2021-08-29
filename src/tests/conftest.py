@@ -5,4 +5,4 @@ from src.config.config import get_settings
 get_settings('test', override=True)
 
 from src.tests.fixtures.db_setup import db_setup_teardown, db_session
-from src.tests.fixtures.app_setup import api_tester
+from src.tests.fixtures.app_setup import client
