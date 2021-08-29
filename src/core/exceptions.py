@@ -101,3 +101,35 @@ class InvalidRole(APIError):
 
     def __init__(self):
         pass
+
+
+class MessageNotFound(APIError):
+    status_code = status.HTTP_404_NOT_FOUND
+    msg = f"The message details does not exist."
+
+    def __init__(self):
+        pass
+
+
+class MessageEventIDTaken(APIError):
+    status_code = status.HTTP_409_CONFLICT
+    msg = f"The event id has been taken already."
+
+    def __init__(self):
+        pass
+
+
+class MessageOwnershipError(APIError):
+    status_code = status.HTTP_409_CONFLICT
+    msg = f"The texter of the message cannot be set."
+
+    def __init__(self):
+        pass
+
+
+class MessageAlreadyConfirmed(APIError):
+    status_code = status.HTTP_409_CONFLICT
+    msg = f"The message has been confirmed already."
+
+    def __init__(self):
+        pass
