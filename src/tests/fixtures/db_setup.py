@@ -1,9 +1,5 @@
 import pytest
 
-from src.config.config import get_settings
-
-get_settings('test', override=True)
-
 from src.orm.db_setup import DBSession
 from src.scripts.database import create, migrate, drop
 
