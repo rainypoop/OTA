@@ -11,3 +11,4 @@ starlette==0.14.2
 toml==0.10.2
 uvicorn==0.15.0
 pytest==6.2.4
+requests==2.26.0
