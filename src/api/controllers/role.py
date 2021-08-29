@@ -12,6 +12,7 @@ def create_role(session: Session, role: str) -> Role:
         session.commit()
         return role
     except IntegrityError:
+        session.rollback()
         raise ResourceDuplicateError
 
 

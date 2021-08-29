@@ -18,6 +18,7 @@ def create_user(session: Session, username: str, password: str, role: str) -> Us
         session.commit()
         return user
     except IntegrityError:
+        session.rollback()
         raise UsernameTakenError
 
 
