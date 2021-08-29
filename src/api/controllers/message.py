@@ -39,7 +39,7 @@ def get_phone_numbers_by_event_id(session: Session, event_id: int) -> List[Messa
     return session.query(MessagePhoneNumber).filter(MessagePhoneNumber.event_id == event_id).all()
 
 
-def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: int) -> MessagePhoneNumber:
+def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: str) -> MessagePhoneNumber:
     msg: MessagePhoneNumber = session.query(MessagePhoneNumber). \
         filter(MessagePhoneNumber.event_id == event_id). \
         filter(MessagePhoneNumber.phone_number == phone_number). \
