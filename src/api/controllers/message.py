@@ -8,7 +8,7 @@ from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
 from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
-    MessageConfirmationError, MessagePhoneNumberInvalid, NothingToSend
+    MessageConfirmationError, MessagePhoneNumberInvalid, NothingToSend, MessagePhoneNumberNotFound
 
 
 def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
@@ -114,4 +114,4 @@ def confirm_sent(session: Session, event_id: int, texter_id: int, phone_numbers:
         raise MessageConfirmationError
     except StaleDataError:
         session.rollback()
-        raise MessageConfirmationError
+        raise MessagePhoneNumberNotFound
