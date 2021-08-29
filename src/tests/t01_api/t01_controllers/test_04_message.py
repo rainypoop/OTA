@@ -4,7 +4,7 @@ from src.api.controllers.message import create_message, get_sent_status_by_event
     get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent, \
     get_phone_numbers_by_event_id
 from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError, MessageConfirmationError, \
-    MessagePhoneNumberInvalid
+    MessagePhoneNumberInvalid, MessagePhoneNumberNotFound
 
 
 def test_create_message_new_event_id_exisiting_user_id(db_session):
@@ -118,7 +118,7 @@ def test_confirm_sent_texter_id_missing(db_session):
 
 
 def test_confirm_sent_phone_num_missing(db_session):
-    with pytest.raises(MessageConfirmationError):
+    with pytest.raises(MessagePhoneNumberNotFound):
         confirm_sent(db_session, 1, 2, [78978])
 
 
