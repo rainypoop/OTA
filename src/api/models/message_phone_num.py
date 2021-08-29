@@ -5,7 +5,6 @@ from src.orm.db_setup import Base
 
 class MessagePhoneNumber(Base):
     __tablename__ = 'message-phone_number'
-    id = Column(Integer, primary_key=True)
-    event_id = Column(Integer, ForeignKey('message.event_id'), nullable=False)
-    phone_number = Column(Integer, nullable=False)
+    event_id = Column(Integer, ForeignKey('message.event_id'), primary_key=True)
+    phone_number = Column(Integer, primary_key=True)
     is_sent = Column(Boolean, default=False, nullable=False)
