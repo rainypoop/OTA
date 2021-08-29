@@ -19,7 +19,7 @@ depends_on = None
 def upgrade():
     op.create_table('message-phone_number',
     sa.Column('event_id', sa.Integer(), nullable=False),
-    sa.Column('phone_number', sa.Integer(), nullable=False),
+    sa.Column('phone_number', sa.String(length=11), nullable=False),
     sa.Column('is_sent', sa.Boolean(), nullable=False),
     sa.ForeignKeyConstraint(['event_id'], ['message.event_id'], ),
     sa.PrimaryKeyConstraint('event_id', 'phone_number')
