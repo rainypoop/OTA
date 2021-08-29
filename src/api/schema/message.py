@@ -15,11 +15,22 @@ class MessageSchema(BaseModel):
         return convert_to_national_number(value)
 
 
-class MessageStatusSchema(BaseModel):
+class MessageStatusMany(BaseModel):
     sent: List[str]
     unsent: List[str]
     message: str
 
     @validator('sent', 'unsent', each_item=True)
+    def convert_to_national_number(cls, value):
+        return convert_to_national_number(value)
+
+
+class MessageStatus(BaseModel):
+    status: bool
+    event_id: int
+    message: str
+    phone_number: str
+
+    @validator('phone_number', each_item=True)
     def convert_to_national_number(cls, value):
         return convert_to_national_number(value)
