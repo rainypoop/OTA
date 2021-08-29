@@ -4,7 +4,8 @@ from starlette import status
 
 from src.config.config import get_settings
 
-api_key_header = APIKeyHeader(name='x-api-key', auto_error=False)
+API_KEY_NAME = 'x-api-key'
+api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 
 async def get_api_key(api_key: str = Security(api_key_header)):
