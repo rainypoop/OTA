@@ -13,7 +13,7 @@ class Token(BaseModel):
 
 
 class TokenData(BaseModel):
-    sub: str
+    sub: int
     role: str
     exp: datetime = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
 

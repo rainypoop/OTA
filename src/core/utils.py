@@ -1,5 +1,6 @@
 from typing import Type
 
+import phonenumbers
 from pydantic import BaseModel
 
 from src.core.exceptions import APIError
@@ -27,3 +28,11 @@ def get_api_error_docs(error: Type[APIError]) -> dict:
             "description": error.__name__
         }
     }
+
+
+def convert_to_national_number(value):
+    try:
+        return str(phonenumbers.parse(value, 'PH').national_number)
+    except phonenumbers.NumberParseException:
+        text = f"The `{value}` is not a valid phone number"
+        raise ValueError(text)

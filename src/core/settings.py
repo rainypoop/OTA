@@ -37,8 +37,8 @@ class Settings(BaseModel):
 
     # Database server settings
     database_host: str = 'localhost'
-    database_port: int = 5432
-    database_username: str = 'postgres'
+    database_port: int = 3306
+    database_username: str = 'user'
     database_password: str = '123456'
 
     # JWT Expiry
@@ -53,7 +53,7 @@ class Settings(BaseModel):
 
     @property
     def database_url(self) -> str:
-        return f"postgresql+pg8000://" \
+        return f"mysql+pymysql://" \
                f"{self.database_username}" \
                f"{':' + self.database_password if self.database_password else ''}" \
                f"@{self.database_host}" \

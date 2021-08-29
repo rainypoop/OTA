@@ -3,6 +3,8 @@ from fastapi import FastAPI
 
 from src.api.handlers.exception import api_error_handler
 from src.api.routers.auth import auth_router
+from src.api.routers.message_admin import message_admin_router
+from src.api.routers.message_texter import message_texter_router
 from src.config.config import get_settings
 from src.core.exceptions import APIError
 
@@ -14,6 +16,8 @@ def get_app() -> FastAPI:
 
     # Add routers
     app.include_router(auth_router)
+    app.include_router(message_admin_router, prefix='/message')
+    app.include_router(message_texter_router, prefix='/message')
 
     # Add exception handlers
     app.add_exception_handler(APIError, api_error_handler)
