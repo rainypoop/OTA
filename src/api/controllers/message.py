@@ -2,11 +2,13 @@ from typing import List, Union
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
-from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed
+from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
+    MessageConfirmationError
 
 
 def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
@@ -79,24 +81,30 @@ def get_oldest_to_send_message(session: Session, texter_id: int) -> Union[Messag
 
 
 def confirm_sent(session: Session, event_id: int, texter_id: int, phone_numbers: List[int]) -> Message:
-    message = session.query(Message). \
-        filter(Message.event_id == event_id). \
-        filter(Message.texter_id == texter_id). \
-        first()
+    try:
+        message = session.query(Message). \
+            filter(Message.event_id == event_id). \
+            filter(Message.texter_id == texter_id). \
+            first()
 
-    if message is not None:
-        if not message.is_finished:
-            message.is_finished = True
-            message.texter_id = True
+        if message is not None:
+            if not message.is_finished:
+                message.is_finished = True
 
-            update = [
-                {'event_id': event_id, 'phone_number': p, 'is_sent': True} for p in phone_numbers
-            ]
-            session.bulk_update_mappings(MessagePhoneNumber, update)
+                update = [
+                    {'event_id': event_id, 'phone_number': p, 'is_sent': True} for p in phone_numbers
+                ]
+                session.bulk_update_mappings(MessagePhoneNumber, update)
 
-            session.commit()
-            return message
-        else:
-            raise MessageAlreadyConfirmed
+                session.commit()
+                return message
+            else:
+                raise MessageAlreadyConfirmed
 
-    raise MessageNotFound
+        raise MessageNotFound
+    except IntegrityError:
+        session.rollback()
+        raise MessageConfirmationError
+    except StaleDataError:
+        session.rollback()
+        raise MessageConfirmationError
