@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from jose import jwt, JWTError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from src.api.controllers.user import get_user_by_username
@@ -8,7 +9,7 @@ from src.api.dependencies.get_hasher import hasher
 from src.api.models.user import User
 from src.api.schema.auth import TokenData
 from src.config.config import get_settings
-from src.core.exceptions import InvalidUserCredentials
+from src.core.exceptions import InvalidUserCredentials, InvalidToken
 
 settings = get_settings()
 
@@ -34,3 +35,5 @@ def decode_access_token(token: str) -> TokenData:
         return TokenData(**decoded)
     except JWTError:
         return {}
+    except ValidationError:
+        raise InvalidToken
