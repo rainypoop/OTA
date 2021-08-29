@@ -1,0 +1,155 @@
+import pytest
+
+from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
+    get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent
+from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError, MessageConfirmationError, \
+    MessagePhoneNumberInvalid
+
+
+def test_create_message_new_event_id_exisiting_user_id(db_session):
+    new_message = create_message(db_session, 1, 'hi1', [1, 2, 3], 1)
+
+    assert new_message is not None
+    assert new_message.message == 'hi1'
+    assert new_message.event_id == 1
+    assert new_message.sender.id == 1
+    assert new_message.texter_id is None
+    assert new_message.is_finished is False
+
+
+def test_create_message_new_event_id_missing_user_id(db_session):
+    with pytest.raises(MessageIDConflict):
+        create_message(db_session, 1, 'hi2', [1, 2, 3], 999)
+
+
+def test_create_message_duplicate_event_id(db_session):
+    with pytest.raises(MessageIDConflict):
+        create_message(db_session, 1, 'hi3', [1, 2, 3], 2)
+
+
+def test_create_message_new_event_id_list_not_int(db_session):
+    with pytest.raises(MessagePhoneNumberInvalid):
+        create_message(db_session, 2, 'hi4', ['sasa', 'sasa', 'sasa'], 2)
+
+
+def test_create_message_new_event_id_list_duplicate(db_session):
+    with pytest.raises(MessageIDConflict):
+        create_message(db_session, 2, 'hi5', [123, 123, 123], 2)
+
+
+def test_get_sent_status_by_event_id_phone_number_missing_phone_number(db_session):
+    with pytest.raises(MessageNotFound):
+        get_sent_status_by_event_id_phone_number(db_session, 1, 999)
+
+
+def test_get_sent_status_by_event_id_phone_number_missing_event_id(db_session):
+    with pytest.raises(MessageNotFound):
+        get_sent_status_by_event_id_phone_number(db_session, 999, 1)
+
+
+def test_get_sent_status_by_event_id_phone_number_valid(db_session):
+    status = get_sent_status_by_event_id_phone_number(db_session, 1, 1)
+
+    assert status.event_id == 1
+    assert status.phone_number == 1
+    assert status.is_sent is False
+
+
+def test_get_sent_phone_numbers_by_event_id_missing_event_id(db_session):
+    sent = get_sent_phone_numbers_by_event_id(db_session, 8)
+
+    assert len(sent) == 0
+
+
+def test_get_sent_phone_numbers_by_event_id_valid_id_none_sent(db_session):
+    sent = get_sent_phone_numbers_by_event_id(db_session, 1)
+
+    assert len(sent) == 0
+
+
+def test_get_unsent_phone_numbers_by_event_id_valid_id_none_sent(db_session):
+    sent = get_unsent_phone_numbers_by_event_id(db_session, 1)
+
+    assert len(sent) == 3
+    assert sent[0].phone_number == 1
+    assert sent[1].phone_number == 2
+    assert sent[2].phone_number == 3
+
+
+def test_get_oldest_to_send_message_not_existing_user(db_session):
+    with pytest.raises(MessageOwnershipError):
+        get_oldest_to_send_message(db_session, 888)
+
+
+def test_get_oldest_to_send_message_existing_user_not_acknowledged(db_session):
+    oldest = get_oldest_to_send_message(db_session, 2)
+
+    assert oldest.event_id == 1
+    assert oldest.sender_id == 1
+    assert oldest.texter_id == 2
+    assert oldest.message == 'hi1'
+    assert oldest.is_finished is False
+
+
+def test_get_oldest_to_send_message_existing_user_not_acknowledged_repeat(db_session):
+    oldest = get_oldest_to_send_message(db_session, 2)
+
+    assert oldest.event_id == 1
+    assert oldest.sender_id == 1
+    assert oldest.texter_id == 2
+    assert oldest.message == 'hi1'
+    assert oldest.is_finished is False
+
+
+def test_confirm_sent_non_existing(db_session):
+    with pytest.raises(MessageNotFound):
+        confirm_sent(db_session, 888, 888, [555])
+
+
+def test_confirm_sent_event_id_missing(db_session):
+    with pytest.raises(MessageNotFound):
+        confirm_sent(db_session, 88, 2, [233])
+
+
+def test_confirm_sent_texter_id_missing(db_session):
+    with pytest.raises(MessageNotFound):
+        confirm_sent(db_session, 1, 88, [233])
+
+
+def test_confirm_sent_phone_num_missing(db_session):
+    with pytest.raises(MessageConfirmationError):
+        confirm_sent(db_session, 1, 2, [78978])
+
+
+def test_confirm_sent_valid(db_session):
+    message = confirm_sent(db_session, 1, 2, [1, 2])
+
+    assert message.sender_id == 1
+    assert message.texter_id == 2
+    assert message.message == 'hi1'
+    assert message.is_finished is True
+
+
+def test_get_sent_phone_numbers_by_event_id_acknowledged(db_session):
+    sent = get_sent_phone_numbers_by_event_id(db_session, 1)
+
+    assert len(sent) == 2
+    assert sent[0].phone_number == 1
+    assert sent[1].phone_number == 2
+
+
+def test_get_unsent_phone_numbers_by_event_id_acknowledged(db_session):
+    sent = get_unsent_phone_numbers_by_event_id(db_session, 1)
+
+    assert len(sent) == 1
+    assert sent[0].phone_number == 3
+
+
+def test_get_oldest_to_send_message_existing_user_acknowledged(db_session):
+    oldest = get_oldest_to_send_message(db_session, 2)
+
+    assert oldest.event_id == 2
+    assert oldest.sender_id == 2
+    assert oldest.texter_id == 2
+    assert oldest.message == 'hi4'
+    assert oldest.is_finished is False
