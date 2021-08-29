@@ -149,3 +149,11 @@ class MessagePhoneNumberNotFound(APIError):
 
     def __init__(self):
         pass
+
+
+class MessagePhoneNumberInvalid(APIError):
+    status_code = status.HTTP_404_NOT_FOUND
+    msg = f"The phone number/s to confirm is/are invalid."
+
+    def __init__(self):
+        pass

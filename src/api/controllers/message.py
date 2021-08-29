@@ -1,6 +1,6 @@
 from typing import List, Union
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, DataError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -8,7 +8,7 @@ from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
 from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
-    MessageConfirmationError
+    MessageConfirmationError, MessagePhoneNumberInvalid
 
 
 def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
@@ -30,6 +30,9 @@ def create_message(session: Session, event_id: int, message: str, phone_numbers:
     except IntegrityError:
         session.rollback()
         raise MessageIDConflict
+    except DataError:
+        session.rollback()
+        raise MessagePhoneNumberInvalid
 
 
 def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: int) -> MessagePhoneNumber:
