@@ -1,11 +1,8 @@
-from datetime import datetime
-
 import pytest
 
-from src.api.controllers.user import create_user
-from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
 from src.api.controllers.auth import authenticate_user, create_access_token, decode_access_token
 from src.api.schema.auth import TokenData
+from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
 
 
 def test_authenticate_user_admin(db_session):
@@ -32,10 +29,6 @@ def test_authenticate_user_wrong_password(db_session):
 
 def test_authenticate_user_deleted(db_session):
     with pytest.raises(UserDeletedError):
-        user = create_user(db_session, 'new_user', '123456', 'texter')
-        user.deleted_at = datetime.utcnow()
-        db_session.commit()
-
         authenticate_user(db_session, 'new_user', '123456')
 
 
