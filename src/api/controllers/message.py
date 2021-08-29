@@ -11,12 +11,12 @@ from src.core.exceptions import MessageIDConflict, MessageOwnershipError, Messag
     MessageConfirmationError, MessagePhoneNumberInvalid, NothingToSend, MessagePhoneNumberNotFound
 
 
-def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
+def create_message(session: Session, event_id: int, message: str, phone_numbers: List[str], sender_id: int) -> Message:
     try:
         msg = Message(event_id=event_id, message=message, sender_id=sender_id)
 
         event_phones = [
-            {'event_id': event_id, 'phone_number': p} for p in phone_numbers
+            {'event_id': event_id, 'phone_number': int(p)} for p in phone_numbers
         ]
 
         session.add(msg)
