@@ -8,7 +8,7 @@ from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
 from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
-    MessageConfirmationError, MessagePhoneNumberInvalid
+    MessageConfirmationError, MessagePhoneNumberInvalid, NothingToSend
 
 
 def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
@@ -69,7 +69,7 @@ def get_unsent_phone_numbers_by_event_id(session: Session, event_id: int) -> Lis
     return sent
 
 
-def get_oldest_to_send_message(session: Session, texter_id: int) -> Union[Message, None]:
+def get_oldest_to_send_message(session: Session, texter_id: int) -> Message:
     try:
         get_query = session.query(Message). \
             filter(((Message.texter_id == texter_id) & (Message.is_finished == False)) | (Message.texter_id == None))
@@ -81,7 +81,7 @@ def get_oldest_to_send_message(session: Session, texter_id: int) -> Union[Messag
             session.commit()
             return get_query.first()
 
-        return
+        raise NothingToSend
     except IntegrityError:
         session.rollback()
         raise MessageOwnershipError

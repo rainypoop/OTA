@@ -157,3 +157,11 @@ class MessagePhoneNumberInvalid(APIError):
 
     def __init__(self):
         pass
+
+
+class NothingToSend(APIError):
+    status_code = status.HTTP_204_NO_CONTENT
+    msg = f"There is no message to send."
+
+    def __init__(self):
+        pass
