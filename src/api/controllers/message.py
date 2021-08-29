@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
-from src.core.exceptions import MessageEventIDTaken, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed
+from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed
 
 
 def create_message(session: Session, event_id: int, message: str, phone_numbers: List[int], sender_id: int) -> Message:
@@ -27,7 +27,7 @@ def create_message(session: Session, event_id: int, message: str, phone_numbers:
         return msg
     except IntegrityError:
         session.rollback()
-        raise MessageEventIDTaken
+        raise MessageIDConflict
 
 
 def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: int) -> MessagePhoneNumber:

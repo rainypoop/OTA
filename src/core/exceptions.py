@@ -111,9 +111,9 @@ class MessageNotFound(APIError):
         pass
 
 
-class MessageEventIDTaken(APIError):
+class MessageIDConflict(APIError):
     status_code = status.HTTP_409_CONFLICT
-    msg = f"The event id has been taken already."
+    msg = f"The message cannot be created due to key constraints."
 
     def __init__(self):
         pass
