@@ -16,6 +16,8 @@ def db_setup_teardown():
 
 @pytest.fixture
 def db_session() -> Session:
-    a = DBSession()
-    yield a
-    a.close()
+    try:
+        a = DBSession()
+        yield a
+    finally:
+        a.close()
