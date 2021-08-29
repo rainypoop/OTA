@@ -20,10 +20,9 @@ def create_message(session: Session, event_id: int, message: str, phone_numbers:
         ]
 
         session.add(msg)
-        session.commit()
+        session.flush()
 
         session.bulk_insert_mappings(MessagePhoneNumber, event_phones)
-
         session.commit()
 
         return msg
@@ -87,7 +86,7 @@ def get_oldest_to_send_message(session: Session, texter_id: int) -> Message:
         raise MessageOwnershipError
 
 
-def confirm_sent(session: Session, event_id: int, texter_id: int, phone_numbers: List[int]) -> Message:
+def confirm_sent(session: Session, event_id: int, texter_id: int, phone_numbers: List[str]) -> Message:
     try:
         message = session.query(Message). \
             filter(Message.event_id == event_id). \
