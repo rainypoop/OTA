@@ -2,7 +2,6 @@ from datetime import datetime
 
 import pytest
 
-from src.tests.setup_teardown import db_setup_teardown, db_session
 from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
 from src.api.controllers.auth import authenticate_user, create_access_token, decode_access_token
 from src.api.schema.auth import TokenData
