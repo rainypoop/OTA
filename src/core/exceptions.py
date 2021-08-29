@@ -152,7 +152,7 @@ class MessagePhoneNumberNotFound(APIError):
 
 
 class MessagePhoneNumberInvalid(APIError):
-    status_code = status.HTTP_400_BAD_REQUEST
+    status_code = status.HTTP_406_NOT_ACCEPTABLE
     msg = f"The phone number/s to confirm is/are invalid."
 
     def __init__(self):
