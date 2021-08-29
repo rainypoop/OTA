@@ -22,6 +22,7 @@ def authenticate_user(session: Session, username: str, password: str) -> User:
 
 def create_access_token(user: User) -> str:
     claims = TokenData.from_user(user)
+    claims.sub = str(claims.sub)
 
     encoded_jwt = jwt.encode(claims.dict(), settings.secret_key, algorithm=settings.access_token_algorithm)
     return encoded_jwt
