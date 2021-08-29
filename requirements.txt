@@ -14,3 +14,4 @@ uvicorn==0.15.0
 pytest==6.2.4
 requests==2.26.0
 PyMySQL==1.0.2
+phonenumbers==8.12.31
