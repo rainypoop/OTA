@@ -35,6 +35,10 @@ def create_message(session: Session, event_id: int, message: str, phone_numbers:
         raise MessagePhoneNumberInvalid
 
 
+def get_phone_numbers_by_event_id(session: Session, event_id: int):
+    return session.query(MessagePhoneNumber).filter(MessagePhoneNumber.event_id == event_id).all()
+
+
 def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: int) -> MessagePhoneNumber:
     msg: MessagePhoneNumber = session.query(MessagePhoneNumber). \
         filter(MessagePhoneNumber.event_id == event_id). \

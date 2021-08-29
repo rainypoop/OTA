@@ -1,7 +1,8 @@
 import pytest
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
-    get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent
+    get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent, \
+    get_phone_numbers_by_event_id
 from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError, MessageConfirmationError, \
     MessagePhoneNumberInvalid
 
@@ -153,3 +154,11 @@ def test_get_oldest_to_send_message_existing_user_acknowledged(db_session):
     assert oldest.texter_id == 2
     assert oldest.message == 'hi4'
     assert oldest.is_finished is False
+
+
+def test_get_phone_numbers_by_event_id_valid_event_id(db_session):
+    assert len(get_phone_numbers_by_event_id(db_session, 1)) == 3
+
+
+def test_get_phone_numbers_by_event_id_invalid_event_id(db_session):
+    assert len(get_phone_numbers_by_event_id(db_session, 99999)) == 0
