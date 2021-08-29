@@ -133,3 +133,19 @@ class MessageAlreadyConfirmed(APIError):
 
     def __init__(self):
         pass
+
+
+class MessageConfirmationError(APIError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    msg = f"The message cannot be confirmed."
+
+    def __init__(self):
+        pass
+
+
+class MessagePhoneNumberNotFound(APIError):
+    status_code = status.HTTP_404_NOT_FOUND
+    msg = f"The phone number/s to confirm is/are not part of the database."
+
+    def __init__(self):
+        pass
