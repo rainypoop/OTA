@@ -20,13 +20,10 @@ def authenticate_user(session: Session, username: str, password: str) -> User:
     raise InvalidUserCredentials
 
 
-def create_access_token(id: str) -> str:
-    claims = {
-        'sub': id,
-        'exp': datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
-    }
+def create_access_token(user: User) -> str:
+    claims = TokenData.from_user(user)
 
-    encoded_jwt = jwt.encode(claims, settings.secret_key, algorithm=settings.access_token_algorithm)
+    encoded_jwt = jwt.encode(claims.dict(), settings.secret_key, algorithm=settings.access_token_algorithm)
     return encoded_jwt
 
 

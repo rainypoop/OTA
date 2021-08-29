@@ -25,5 +25,5 @@ auth_router = APIRouter(tags=['Auth'])
 )
 def login(user: UserIn, session: Session = Depends(get_db)):
     user = authenticate_user(session, user.username, user.password)
-    access_token = create_access_token(user.username)
+    access_token = create_access_token(user)
     return Token(jwt=access_token)

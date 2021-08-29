@@ -1,15 +1,12 @@
-from src.api.dependencies.get_hasher import hasher
-
 USER_SEEDS = [
     {
         'username': 'admin',
-        'password': '123456'
+        'password': '123456',
+        'role': 'admin'
     },
     {
         'username': 'user',
-        'password': '123456'
+        'password': '123456',
+        'role': 'texter'
     }
 ]
-
-for user in USER_SEEDS:
-    user['password'] = hasher.hash(user['password'])

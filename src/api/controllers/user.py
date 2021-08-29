@@ -1,19 +1,24 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from src.api.controllers.role import get_role_by_name
 from src.api.dependencies.get_hasher import hasher
 from src.api.models.user import User
 from src.core.exceptions import UsernameTakenError, UserDeletedError, UserNotRegisteredError
 
 
-def create_user(session: Session, username: str, password: str) -> User:
+def create_user(session: Session, username: str, password: str, role: str) -> User:
     try:
         hashed_password = hasher.hash(password)
+
         user = User(username=username, password=hashed_password)
+        user.role = get_role_by_name(session, role)
+
         session.add(user)
         session.commit()
         return user
     except IntegrityError:
+        session.rollback()
         raise UsernameTakenError
 
 

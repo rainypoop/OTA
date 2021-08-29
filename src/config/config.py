@@ -19,19 +19,22 @@ def get_settings(environment: str = None, override: bool = False) -> Settings:
     global _settings
 
     if _settings is None or override:
-        settings = read_toml()
         if environment is not None:
-            env = StagingEnvironment(environment)
-        else:
-            env = settings.environment
+            environment = StagingEnvironment(environment)
 
-        if env == StagingEnvironment.testing:
+        if environment == StagingEnvironment.testing:
             _settings = get_test_settings(API_METADATA)
-        elif env == StagingEnvironment.development:
-            _settings = settings.dev
-            _settings.api_metadata = API_METADATA
-        elif env == StagingEnvironment.production:
-            _settings = settings.prod
-            _settings.api_metadata = API_METADATA
+        else:
+            settings = read_toml()
+            environment = settings.environment
+
+            if environment == StagingEnvironment.testing:
+                _settings = get_test_settings(API_METADATA)
+            elif environment == StagingEnvironment.development:
+                _settings = settings.dev
+                _settings.api_metadata = API_METADATA
+            elif environment == StagingEnvironment.production:
+                _settings = settings.prod
+                _settings.api_metadata = API_METADATA
 
     return _settings
