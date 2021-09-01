@@ -52,10 +52,9 @@ def create_db(args):
 
 
 @subcommand()
-def setup_db(args):
+def migrate_db(args):
     # Create the database and migrate to the latest migration
-    from src.scripts.database import create, migrate
-    create()
+    from src.scripts.database import migrate
     migrate()
 
 
