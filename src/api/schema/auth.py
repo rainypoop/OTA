@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta
+from time import sleep
+from typing import Optional
 
 from pydantic import BaseModel
 
@@ -15,11 +17,13 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     sub: int
     role: str
-    exp: datetime = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
+    exp: datetime
 
     @classmethod
     def from_user(cls, user: User):
+        exp: datetime = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
         return cls(
             sub=user.id,
-            role=user.role.role
+            role=user.role.role,
+            exp=exp
         )
