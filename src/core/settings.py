@@ -1,4 +1,5 @@
 import re
+import urllib.parse
 from enum import Enum
 from typing import Optional, List
 
@@ -55,7 +56,7 @@ class Settings(BaseModel):
     def database_url(self) -> str:
         return f"mysql+pymysql://" \
                f"{self.database_username}" \
-               f"{':' + self.database_password if self.database_password else ''}" \
+               f"{':' + urllib.parse.quote_plus(self.database_password) if self.database_password else ''}" \
                f"@{self.database_host}" \
                f"{':' + str(self.database_port) if self.database_port else ''}" \
                f"/{self.database_name}"
