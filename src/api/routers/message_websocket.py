@@ -1,4 +1,5 @@
-import json
+import asyncio
+import uuid
 
 from fastapi import APIRouter
 from pydantic import ValidationError
@@ -9,7 +10,7 @@ from src.api.controllers.auth import decode_access_token
 from src.api.controllers.message import confirm_sent, get_oldest_to_send_message, is_available_to_send
 from src.api.dependencies.database_session import get_db
 from src.api.dependencies.websocket_manager import websocket_manager, CODE_EXPIRED_TOKEN, CODE_INVALID_TOKEN, \
-    CODE_DUPLICATE_CONNECTION, CONNECTION_TEST
+    CONNECTION_TEST
 from src.api.schema.message import MessageToSend, MessageAcknowledge
 from src.core.exceptions import InvalidToken, ExpiredToken, APIError
 
@@ -21,14 +22,11 @@ message_websocket_router = APIRouter(tags=['Message Texter'])
     'websocket_to_send_and_ack'
 )
 async def to_send(websocket: WebSocket, token: str = None):
-    token_data = None
+    id = uuid.uuid4()
+    await websocket_manager.connect(websocket, id)
     try:
         if not token:
-            await websocket.accept()
             raise InvalidToken
-
-        token_data = decode_access_token(token)
-        await websocket_manager.connect(websocket, token_data.sub)
 
         while True:
             session = next(get_db())
@@ -37,7 +35,7 @@ async def to_send(websocket: WebSocket, token: str = None):
                 try:
                     oldest = get_oldest_to_send_message(session, token_data.sub)
                     json_string = str(MessageToSend.from_orm(oldest).json())
-                    await websocket_manager.notify_client_by_id(token_data.sub, json_string)
+                    await websocket_manager.notify_client_by_id(id, json_string)
 
                     receive_json = await websocket.receive_json()
                     resp = MessageAcknowledge(**receive_json)
@@ -48,8 +46,9 @@ async def to_send(websocket: WebSocket, token: str = None):
                 except ValidationError as e:
                     print(e)
             else:
-                await websocket_manager.get_notif(token_data.sub)
-                await websocket_manager.notify_client_by_id(token_data.sub, CONNECTION_TEST)
+                await websocket_manager.get_notif(id)
+                await websocket_manager.notify_client_by_id(id, CONNECTION_TEST)
+            await asyncio.sleep(0.5)
     except ConnectionClosedOK:
         await websocket.close()
         print('Client has disconnected')
@@ -63,6 +62,5 @@ async def to_send(websocket: WebSocket, token: str = None):
         await websocket.close(CODE_EXPIRED_TOKEN)
         print('Token is expired')
     finally:
-        if token_data is not None:
-            websocket_manager.disconnect(token_data.sub)
+        websocket_manager.disconnect(id)
         print('done')
