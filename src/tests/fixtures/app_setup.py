@@ -22,12 +22,24 @@ def admin_bearer(client) -> dict:
 
 
 @pytest.fixture(scope='session')
-def user_bearer(client) -> dict:
+def user_bearer_1(client) -> dict:
     header = {
         'x-api-key': 'secret'
     }
     data = {
-        'username': 'user',
+        'username': 'user1',
+        'password': '123456'
+    }
+    return {'Authorization': 'Bearer ' + client.post('/login', json=data, headers=header).json()['jwt']}
+
+
+@pytest.fixture(scope='session')
+def user_bearer_2(client) -> dict:
+    header = {
+        'x-api-key': 'secret'
+    }
+    data = {
+        'username': 'user2',
         'password': '123456'
     }
     return {'Authorization': 'Bearer ' + client.post('/login', json=data, headers=header).json()['jwt']}
