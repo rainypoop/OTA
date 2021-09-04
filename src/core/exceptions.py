@@ -97,7 +97,15 @@ class InvalidAuthorization(APIError):
 
 class InvalidToken(APIError):
     status_code = status.HTTP_403_FORBIDDEN
-    msg = f"Invalid or expired token."
+    msg = f"Invalid token."
+
+    def __init__(self):
+        pass
+
+
+class ExpiredToken(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"Expired token."
 
     def __init__(self):
         pass
