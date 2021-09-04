@@ -20,6 +20,7 @@ def upgrade():
     op.drop_constraint('message_ibfk_2', 'message', type_='foreignkey')
     op.drop_column('message', 'texter_id')
     op.drop_column('message', 'is_finished')
+    op.add_column('message-phone_number', sa.Column('is_finished', sa.Boolean(), nullable=False))
     op.add_column('message-phone_number', sa.Column('texter_id', sa.Integer(), nullable=True))
     op.create_foreign_key(None, 'message-phone_number', 'user', ['texter_id'], ['id'])
 
