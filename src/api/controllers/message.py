@@ -68,17 +68,18 @@ def get_unsent_phone_numbers_by_event_id(session: Session, event_id: int) -> Lis
     return sent
 
 
-def get_oldest_to_send_message(session: Session, texter_id: int) -> Message:
+def get_oldest_to_send_message(session: Session, texter_id: int) -> MessagePhoneNumber:
     try:
-        get_query = session.query(Message). \
-            filter(((Message.texter_id == texter_id) & (Message.is_finished == False)) | (Message.texter_id == None))
+        get_query = session.query(MessagePhoneNumber). \
+            filter(((MessagePhoneNumber.is_sent == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
+                MessagePhoneNumber.texter_id == None))
 
-        message = get_query.first()
+        messagePhoneNumber = get_query.first()
 
-        if message is not None:
-            message.texter_id = texter_id
+        if messagePhoneNumber is not None:
+            messagePhoneNumber.texter_id = texter_id
             session.commit()
-            return get_query.first()
+            return messagePhoneNumber
 
         raise NothingToSend
     except IntegrityError:
@@ -86,26 +87,23 @@ def get_oldest_to_send_message(session: Session, texter_id: int) -> Message:
         raise MessageOwnershipError
 
 
-def confirm_sent(session: Session, event_id: int, texter_id: int, phone_numbers: List[str]) -> Message:
+def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: str) -> MessagePhoneNumber:
     try:
-        message = session.query(Message). \
-            filter(Message.event_id == event_id). \
-            filter(Message.texter_id == texter_id). \
+        messagePhone = session.query(MessagePhoneNumber). \
+            filter(MessagePhoneNumber.event_id == event_id). \
+            filter(MessagePhoneNumber.phone_number == phone_number). \
             first()
 
-        if message is not None:
-            if not message.is_finished:
-                message.is_finished = True
-
-                update = [
-                    {'event_id': event_id, 'phone_number': p, 'is_sent': True} for p in phone_numbers
-                ]
-                session.bulk_update_mappings(MessagePhoneNumber, update)
-
-                session.commit()
-                return message
+        if messagePhone is not None:
+            if messagePhone.texter_id == texter_id:
+                if not messagePhone.is_sent:
+                    messagePhone.is_sent = True
+                    session.commit()
+                    return messagePhone
+                else:
+                    raise MessageAlreadyConfirmed
             else:
-                raise MessageAlreadyConfirmed
+                raise MessageOwnershipError
 
         raise MessageNotFound
     except IntegrityError:
