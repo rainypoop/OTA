@@ -26,9 +26,14 @@ class WebsocketManager:
         if client_id in self.active_connections:
             self.active_connections.pop(client_id).close()
 
-    async def notify_available(self):
+    async def notify_all(self):
         for connection in self.active_connections.values():
             await connection.send_text(WebsocketManager.MESSAGE_AVAILABLE)
+
+    async def notify_client_by_id(self, client_id: str):
+        websocket = self.active_connections.get(client_id)
+        if websocket is not None:
+            await websocket.send_text(WebsocketManager.MESSAGE_AVAILABLE)
 
 
 websocket_manager = WebsocketManager()
