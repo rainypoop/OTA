@@ -137,7 +137,7 @@ class MessageIDConflict(APIError):
 
 class MessageOwnershipError(APIError):
     status_code = status.HTTP_409_CONFLICT
-    msg = f"The texter of the message cannot be set."
+    msg = f"The message is already owned by another user."
 
     def __init__(self):
         pass
