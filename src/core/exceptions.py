@@ -136,7 +136,7 @@ class MessageIDConflict(APIError):
 
 
 class MessageOwnershipError(APIError):
-    status_code = status.HTTP_409_CONFLICT
+    status_code = status.HTTP_403_FORBIDDEN
     msg = f"The message is already owned by another user."
 
     def __init__(self):
