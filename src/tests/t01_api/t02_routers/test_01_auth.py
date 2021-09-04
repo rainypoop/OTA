@@ -1,4 +1,9 @@
+from datetime import datetime
+
 from fastapi import status
+
+from src.api.controllers.user import create_user
+from src.tests.fixtures.db_setup import db_session
 
 
 def test_401_auth_login_no_api_key(client):
@@ -91,12 +96,15 @@ def test_404_auth_login_api_key_missing_username(client):
     assert resp.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_410_auth_login_api_key_deleted_username(client):
+def test_410_auth_login_api_key_deleted_username(client, db_session):
+    create_user(db_session, 'deleted_user_auth_crud', '123456', 'admin').deleted_at = datetime.now()
+    db_session.commit()
+
     header = {
         'x-api-key': 'secret'
     }
     data = {
-        'username': 'new_user',
+        'username': 'deleted_user_auth_crud',
         'password': '123456'
     }
     resp = client.post('/login', json=data, headers=header)

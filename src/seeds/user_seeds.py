@@ -5,7 +5,12 @@ USER_SEEDS = [
         'role': 'admin'
     },
     {
-        'username': 'user',
+        'username': 'user1',
+        'password': '123456',
+        'role': 'texter'
+    },
+    {
+        'username': 'user2',
         'password': '123456',
         'role': 'texter'
     }

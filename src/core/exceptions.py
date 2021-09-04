@@ -97,7 +97,15 @@ class InvalidAuthorization(APIError):
 
 class InvalidToken(APIError):
     status_code = status.HTTP_403_FORBIDDEN
-    msg = f"Invalid or expired token."
+    msg = f"Invalid token."
+
+    def __init__(self):
+        pass
+
+
+class ExpiredToken(APIError):
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"Expired token."
 
     def __init__(self):
         pass
@@ -128,8 +136,8 @@ class MessageIDConflict(APIError):
 
 
 class MessageOwnershipError(APIError):
-    status_code = status.HTTP_409_CONFLICT
-    msg = f"The texter of the message cannot be set."
+    status_code = status.HTTP_403_FORBIDDEN
+    msg = f"The message is already owned by another user."
 
     def __init__(self):
         pass

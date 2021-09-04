@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTasks
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
     get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id
 from src.api.dependencies.database_session import get_db
 from src.api.dependencies.require_roles import RoleChecker
 from src.api.dependencies.requires_access_token import requires_access_token
+from src.api.dependencies.websocket_manager import websocket_manager
 from src.api.models.role import Role
 from src.api.schema.auth import TokenData
 from src.api.schema.message import MessageSchema, MessageStatus, MessageStatusMany
@@ -27,9 +29,12 @@ message_admin_router = APIRouter(tags=['Message Admin'])
         **get_api_error_docs(InvalidRole)
     }
 )
-def send(message: MessageSchema, session: Session = Depends(get_db),
-         tokendata: TokenData = Depends(requires_access_token)):
+async def send(message: MessageSchema, background_tasks: BackgroundTasks,
+               session: Session = Depends(get_db),
+               tokendata: TokenData = Depends(requires_access_token)
+               ):
     create_message(session, message.event_id, message.message, message.phone_numbers, tokendata.sub)
+    background_tasks.add_task(websocket_manager.put_notif)
     return message
 
 
