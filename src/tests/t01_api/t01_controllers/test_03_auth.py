@@ -1,6 +1,9 @@
+from datetime import datetime
+
 import pytest
 
 from src.api.controllers.auth import authenticate_user, create_access_token, decode_access_token
+from src.api.controllers.user import create_user
 from src.api.schema.auth import TokenData
 from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
 
@@ -12,7 +15,7 @@ def test_authenticate_user_admin(db_session):
 
 
 def test_authenticate_user_texter(db_session):
-    texter = authenticate_user(db_session, 'user', '123456')
+    texter = authenticate_user(db_session, 'user1', '123456')
     assert texter is not None
     assert texter.role_id == 2
 
@@ -28,8 +31,11 @@ def test_authenticate_user_wrong_password(db_session):
 
 
 def test_authenticate_user_deleted(db_session):
+    create_user(db_session, 'deleted_user_auth_endpoint', '123456', 'texter').deleted_at = datetime.now()
+    db_session.commit()
+
     with pytest.raises(UserDeletedError):
-        authenticate_user(db_session, 'new_user', '123456')
+        authenticate_user(db_session, 'deleted_user_auth_endpoint', '123456')
 
 
 def test_success_create_access_token(db_session):

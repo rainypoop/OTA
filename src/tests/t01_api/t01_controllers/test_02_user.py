@@ -9,7 +9,7 @@ from src.core.exceptions import UsernameTakenError, UserNotRegisteredError, User
 def test_create_user_new(db_session):
     new_user = create_user(db_session, 'new_user', 'password', 'admin')
     assert new_user is not None
-    assert new_user.id == 3
+    assert new_user.id == 4
 
 
 def test_user_user_existing(db_session):
@@ -42,12 +42,12 @@ def test_get_missing_user_by_username(db_session):
 
 
 def test_get_deleted_user_by_id(db_session):
-    new_user = get_user_by_id(db_session, 3)
+    new_user = get_user_by_id(db_session, 4)
     new_user.deleted_at = datetime.utcnow()
     db_session.commit()
 
     with pytest.raises(UserDeletedError):
-        get_user_by_id(db_session, 3)
+        get_user_by_id(db_session, 4)
 
 
 def test_get_deleted_user_by_username(db_session):

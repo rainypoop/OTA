@@ -1,5 +1,6 @@
 from fastapi import status
 
+from src.api.controllers.user import create_user
 from src.api.schema.message import MessageStatusMany
 
 
@@ -9,8 +10,8 @@ def test_422_send_message_admin_no_body(client, admin_bearer):
     assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
 
-def test_403_send_message_user_no_body(client, user_bearer):
-    resp = client.post('/message/send', headers=user_bearer)
+def test_403_send_message_user_no_body(client, user_bearer_1):
+    resp = client.post('/message/send', headers=user_bearer_1)
 
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
@@ -126,8 +127,8 @@ def test_403_get_oldest_to_send_message_admin(client, admin_bearer):
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer):
-    resp = client.get('/message/to_send', headers=user_bearer)
+def test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer_1):
+    resp = client.get('/message/to_send', headers=user_bearer_1)
 
     expected = {
         'event_id': 100,
@@ -139,8 +140,8 @@ def test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer
     assert resp.json() == expected
 
 
-def test_200_get_oldest_to_send_message_user_attempt2_no_ack(client, user_bearer):
-    test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer)
+def test_200_get_oldest_to_send_message_user_attempt2_no_ack(client, user_bearer_1):
+    test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer_1)
 
 
 def test_403_confirm_sent_attempt_admin(client, admin_bearer):
@@ -149,24 +150,24 @@ def test_403_confirm_sent_attempt_admin(client, admin_bearer):
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_200_confirm_sent_event_id_1_attempt_1(client, user_bearer):
+def test_200_confirm_sent_event_id_1_attempt_1(client, user_bearer_1):
     body = {
         'event_id': 100,
         'phone_number': '9000000001'
     }
 
-    resp = client.post('/message/acknowledge', headers=user_bearer, json=body)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
 
     assert resp.status_code == status.HTTP_200_OK
 
 
-def test_409_confirm_sent_event_id_1_attempt_2(client, user_bearer):
+def test_409_confirm_sent_event_id_1_attempt_2(client, user_bearer_1):
     body = {
         'event_id': 100,
         'phone_number': '9000000001'
     }
 
-    resp = client.post('/message/acknowledge', headers=user_bearer, json=body)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
 
     assert resp.status_code == status.HTTP_409_CONFLICT
 
@@ -216,13 +217,25 @@ def test_200_get_message_specific_event_id_1_valid_phone_num4_ack(client, admin_
     assert resp.json()['status'] is False
 
 
-def test_200_get_oldest_to_send_message_user_attempt_ack(client, user_bearer):
-    resp = client.get('/message/to_send', headers=user_bearer)
+def test_200_get_oldest_to_send_message_user_attempt_ack(client, user_bearer_1):
+    resp = client.get('/message/to_send', headers=user_bearer_1)
 
     expected = {
         'event_id': 100,
         'message': 'hello2',
         'phone_number': '9000000002'
+    }
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == expected
+
+
+def test_200_get_oldest_to_send_message_new_user(client, db_session, user_bearer_2):
+    resp = client.get('/message/to_send', headers=user_bearer_2)
+
+    expected = {
+        'event_id': 100,
+        'message': 'hello2',
+        'phone_number': '9000000003'
     }
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json() == expected
