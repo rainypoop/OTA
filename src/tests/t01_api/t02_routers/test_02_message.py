@@ -1,7 +1,7 @@
 from fastapi import status
 
 from src.api.controllers.user import create_user
-from src.api.schema.message import MessageStatusMany
+from src.api.schema.message import MessageStatusMany, MessageAcknowledge
 
 
 def test_422_send_message_admin_no_body(client, admin_bearer):
@@ -153,18 +153,25 @@ def test_403_confirm_sent_attempt_admin(client, admin_bearer):
 def test_200_confirm_sent_event_id_1_attempt_1(client, user_bearer_1):
     body = {
         'event_id': 100,
-        'phone_number': '9000000001'
+        'phone_number': '9000000001',
+        'is_success': False
     }
 
     resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
 
     assert resp.status_code == status.HTTP_200_OK
 
+    resp_json = MessageAcknowledge(**resp.json())
+    assert resp_json.event_id == 100
+    assert resp_json.phone_number == '9000000001'
+    assert resp_json.is_success == False
+
 
 def test_409_confirm_sent_event_id_1_attempt_2(client, user_bearer_1):
     body = {
         'event_id': 100,
-        'phone_number': '9000000001'
+        'phone_number': '9000000001',
+        'is_success': False
     }
 
     resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
@@ -176,8 +183,8 @@ def test_200_get_message_all_id_admin_with_content_acknowledged(client, admin_be
     resp = client.get('/message/status/100/all', headers=admin_bearer)
 
     expected = {
-        'sent': ['9000000001'],
-        'unsent': ['9000000002', '9000000003', '9000000004'],
+        'sent': [],
+        'unsent': ['9000000001', '9000000002', '9000000003', '9000000004'],
         'message': 'hello2',
     }
 
@@ -190,7 +197,7 @@ def test_200_get_message_specific_event_id_1_valid_phone_num1_ack(client, admin_
 
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json()['phone_number'] == '9000000001'
-    assert resp.json()['status'] is True
+    assert resp.json()['status'] is False
 
 
 def test_200_get_message_specific_event_id_1_valid_phone_num2_not_ack(client, admin_bearer):

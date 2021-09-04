@@ -5,7 +5,7 @@ import pytest
 from src.api.controllers.auth import authenticate_user, create_access_token, decode_access_token
 from src.api.controllers.user import create_user
 from src.api.schema.auth import TokenData
-from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError
+from src.core.exceptions import UserNotRegisteredError, InvalidUserCredentials, UserDeletedError, InvalidToken
 
 
 def test_authenticate_user_admin(db_session):
@@ -59,6 +59,5 @@ def test_success_decode_create_access_token(db_session):
 
 
 def test_fail_decode_create_access_token():
-    decoded = decode_access_token("str")
-
-    assert not decoded
+    with pytest.raises(InvalidToken):
+        decoded = decode_access_token("str")

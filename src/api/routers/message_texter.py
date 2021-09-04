@@ -42,6 +42,6 @@ def get_to_send(session: Session = Depends(get_db), tokendata: TokenData = Depen
 )
 def post_acknowledge(ack: MessageAcknowledge, session: Session = Depends(get_db),
                      tokendata: TokenData = Depends(requires_access_token)):
-    confirm_sent(session, ack.event_id, tokendata.sub, ack.phone_number)
+    confirm_sent(session, ack.event_id, tokendata.sub, ack.phone_number, ack.is_success)
 
     return ack

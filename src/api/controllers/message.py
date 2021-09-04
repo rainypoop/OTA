@@ -71,7 +71,7 @@ def get_unsent_phone_numbers_by_event_id(session: Session, event_id: int) -> Lis
 def get_oldest_to_send_message(session: Session, texter_id: int) -> MessagePhoneNumber:
     try:
         get_query = session.query(MessagePhoneNumber). \
-            filter(((MessagePhoneNumber.is_sent == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
+            filter(((MessagePhoneNumber.is_finished == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
                 MessagePhoneNumber.texter_id == None))
 
         messagePhoneNumber = get_query.first()
@@ -87,7 +87,8 @@ def get_oldest_to_send_message(session: Session, texter_id: int) -> MessagePhone
         raise MessageOwnershipError
 
 
-def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: str) -> MessagePhoneNumber:
+def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: str,
+                 is_sent: bool) -> MessagePhoneNumber:
     try:
         messagePhone = session.query(MessagePhoneNumber). \
             filter(MessagePhoneNumber.event_id == event_id). \
@@ -96,8 +97,9 @@ def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: 
 
         if messagePhone is not None:
             if messagePhone.texter_id == texter_id:
-                if not messagePhone.is_sent:
-                    messagePhone.is_sent = True
+                if not messagePhone.is_finished:
+                    messagePhone.is_finished = True
+                    messagePhone.is_sent = is_sent
                     session.commit()
                     return messagePhone
                 else:
@@ -116,7 +118,7 @@ def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: 
 
 def is_available_to_send(session: Session, texter_id: int) -> bool:
     oldest = session.query(MessagePhoneNumber). \
-        filter(((MessagePhoneNumber.is_sent == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
+        filter(((MessagePhoneNumber.is_finished == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
             MessagePhoneNumber.texter_id == None)). \
         first()
 
