@@ -13,9 +13,7 @@ def test_create_message_new_event_id_exisiting_user_id(db_session):
     assert new_message is not None
     assert new_message.message == 'hi1'
     assert new_message.event_id == 1
-    assert new_message.sender.id == 1
-    assert new_message.texter_id is None
-    assert new_message.is_finished is False
+    assert new_message.sender_id == 1
 
 
 def test_create_message_new_event_id_missing_user_id(db_session):
@@ -39,9 +37,7 @@ def test_create_message_new_event_id_list_valid(db_session):
     assert new_message is not None
     assert new_message.message == 'hi5'
     assert new_message.event_id == 3
-    assert new_message.sender.id == 1
-    assert new_message.texter_id is None
-    assert new_message.is_finished is False
+    assert new_message.sender_id == 1
 
 
 def test_get_sent_status_by_event_id_phone_number_missing_phone_number(db_session):
@@ -92,74 +88,68 @@ def test_get_oldest_to_send_message_existing_user_not_acknowledged(db_session):
     oldest = get_oldest_to_send_message(db_session, 2)
 
     assert oldest.event_id == 1
-    assert oldest.sender_id == 1
     assert oldest.texter_id == 2
-    assert oldest.message == 'hi1'
-    assert oldest.is_finished is False
+    assert oldest.message.message == 'hi1'
+    assert oldest.is_sent is False
 
 
 def test_get_oldest_to_send_message_existing_user_not_acknowledged_repeat(db_session):
     oldest = get_oldest_to_send_message(db_session, 2)
 
     assert oldest.event_id == 1
-    assert oldest.sender_id == 1
     assert oldest.texter_id == 2
-    assert oldest.message == 'hi1'
-    assert oldest.is_finished is False
+    assert oldest.message.message == 'hi1'
+    assert oldest.is_sent is False
 
 
 def test_confirm_sent_non_existing(db_session):
     with pytest.raises(MessageNotFound):
-        confirm_sent(db_session, 888, 888, ['555'])
+        confirm_sent(db_session, 888, 888, "5555")
 
 
 def test_confirm_sent_event_id_missing(db_session):
     with pytest.raises(MessageNotFound):
-        confirm_sent(db_session, 88, 2, ['233'])
+        confirm_sent(db_session, 88, 2, "2333")
 
 
 def test_confirm_sent_texter_id_missing(db_session):
     with pytest.raises(MessageNotFound):
-        confirm_sent(db_session, 1, 88, ['233'])
+        confirm_sent(db_session, 1, 88, "2333")
 
 
 def test_confirm_sent_phone_num_missing(db_session):
-    with pytest.raises(MessagePhoneNumberNotFound):
-        confirm_sent(db_session, 1, 2, ['78978'])
+    with pytest.raises(MessageNotFound):
+        confirm_sent(db_session, 1, 2, '78978')
 
 
 def test_confirm_sent_valid(db_session):
-    message = confirm_sent(db_session, 1, 2, ['1', '2'])
+    message = confirm_sent(db_session, 1, 2, '1')
 
-    assert message.sender_id == 1
     assert message.texter_id == 2
-    assert message.message == 'hi1'
-    assert message.is_finished is True
+    assert message.message.message == 'hi1'
 
 
 def test_get_sent_phone_numbers_by_event_id_acknowledged(db_session):
     sent = get_sent_phone_numbers_by_event_id(db_session, 1)
 
-    assert len(sent) == 2
+    assert len(sent) == 1
     assert sent[0].phone_number == '1'
-    assert sent[1].phone_number == '2'
 
 
 def test_get_unsent_phone_numbers_by_event_id_acknowledged(db_session):
     sent = get_unsent_phone_numbers_by_event_id(db_session, 1)
 
-    assert len(sent) == 1
-    assert sent[0].phone_number == '3'
+    assert len(sent) == 2
+    assert sent[0].phone_number == '2'
+    assert sent[1].phone_number == '3'
 
 
 def test_get_oldest_to_send_message_existing_user_acknowledged(db_session):
     oldest = get_oldest_to_send_message(db_session, 2)
 
-    assert oldest.event_id == 3
-    assert oldest.sender_id == 1
+    assert oldest.event_id == 1
     assert oldest.texter_id == 2
-    assert oldest.message == 'hi5'
-    assert oldest.is_finished is False
+    assert oldest.message.message == 'hi1'
 
 
 def test_get_phone_numbers_by_event_id_valid_event_id(db_session):
@@ -170,10 +160,41 @@ def test_get_phone_numbers_by_event_id_invalid_event_id(db_session):
     assert len(get_phone_numbers_by_event_id(db_session, 99999)) == 0
 
 
-def test_confirm_sent_valid_event_3(db_session):
-    message = confirm_sent(db_session, 3, 2, ['100', '200'])
+def test_confirm_sent_valid_event_1_valid_num(db_session):
+    message = confirm_sent(db_session, 1, 2, '2')
 
-    assert message.sender_id == 1
     assert message.texter_id == 2
-    assert message.message == 'hi5'
-    assert message.is_finished is True
+    assert message.message.message == 'hi1'
+    assert message.is_sent is True
+
+
+def test_confirm_sent_valid_event_1_invalid_phone_number(db_session):
+    with pytest.raises(MessageNotFound):
+        message = confirm_sent(db_session, 1, 2, '9')
+
+
+def test_confirm_sent_invalid_no_get_oldest(db_session):
+    with pytest.raises(MessageOwnershipError):
+        message = confirm_sent(db_session, 1, 2, '3')
+
+
+def test_confirm_sent_consume(db_session):
+    get_oldest_to_send_message(db_session, 2)
+    message = confirm_sent(db_session, 1, 2, '3')
+
+    assert message.is_sent
+
+    get_oldest_to_send_message(db_session, 2)
+    message = confirm_sent(db_session, 3, 2, '100')
+
+    assert message.is_sent
+
+    get_oldest_to_send_message(db_session, 2)
+    message = confirm_sent(db_session, 3, 2, '200')
+
+    assert message.is_sent
+
+    get_oldest_to_send_message(db_session, 2)
+    message = confirm_sent(db_session, 3, 2, '300')
+
+    assert message.is_sent

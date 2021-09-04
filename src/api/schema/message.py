@@ -2,6 +2,7 @@ from typing import List
 
 from pydantic import BaseModel, validator, conlist
 
+from src.api.models.message_phone_num import MessagePhoneNumber
 from src.core.utils import convert_to_national_number
 
 
@@ -36,10 +37,24 @@ class MessageStatus(BaseModel):
         return convert_to_national_number(value)
 
 
+class MessageToSend(BaseModel):
+    event_id: int
+    message: str
+    phone_number: str
+
+    @validator('phone_number', each_item=True)
+    def convert_to_national_number(cls, value):
+        return convert_to_national_number(value)
+
+    @classmethod
+    def from_orm(cls, obj: MessagePhoneNumber):
+        return cls(event_id=obj.event_id, message=obj.message.message, phone_number=obj.phone_number)
+
+
 class MessageAcknowledge(BaseModel):
     event_id: int
-    phone_numbers: List[str]
+    phone_number: str
 
-    @validator('phone_numbers', each_item=True)
+    @validator('phone_number', each_item=True)
     def convert_to_national_number(cls, value):
         return convert_to_national_number(value)
