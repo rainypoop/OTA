@@ -52,6 +52,7 @@ class MessageToSend(BaseModel):
 
 
 class MessageAcknowledge(BaseModel):
+    is_success: bool
     event_id: int
     phone_number: str
 

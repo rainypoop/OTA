@@ -12,6 +12,7 @@ class MessagePhoneNumber(Base):
     texter_id = Column(Integer, ForeignKey('user.id'), nullable=True)
     phone_number = Column(String(11), primary_key=True)
     is_sent = Column(Boolean, default=False, nullable=False)
+    is_finished = Column(Boolean, default=False, nullable=False)
 
     message: Message = relationship('Message', backref='message-phone')
     texter: User = relationship('User', backref='message-phone')
