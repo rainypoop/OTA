@@ -114,9 +114,10 @@ def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: 
         raise MessagePhoneNumberNotFound
 
 
-def is_available_to_send(session: Session) -> bool:
-    get_query = session.query(MessagePhoneNumber). \
-        filter(MessagePhoneNumber.is_sent == False). \
+def is_available_to_send(session: Session, texter_id: int) -> bool:
+    oldest = session.query(MessagePhoneNumber). \
+        filter(((MessagePhoneNumber.is_sent == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
+            MessagePhoneNumber.texter_id == None)). \
         first()
 
-    return get_query is not None
+    return oldest is not None
