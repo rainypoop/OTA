@@ -2,9 +2,13 @@ import pytest
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
     get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent, \
-    get_phone_numbers_by_event_id
+    get_phone_numbers_by_event_id, is_available_to_send
 from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError, MessageConfirmationError, \
     MessagePhoneNumberInvalid, MessagePhoneNumberNotFound
+
+
+def test_check_available_to_send_no_entry(db_session):
+    assert not is_available_to_send(db_session)
 
 
 def test_create_message_new_event_id_exisiting_user_id(db_session):
@@ -14,6 +18,10 @@ def test_create_message_new_event_id_exisiting_user_id(db_session):
     assert new_message.message == 'hi1'
     assert new_message.event_id == 1
     assert new_message.sender_id == 1
+
+
+def test_check_available_to_send_1_entry(db_session):
+    assert is_available_to_send(db_session)
 
 
 def test_create_message_new_event_id_missing_user_id(db_session):
@@ -198,3 +206,7 @@ def test_confirm_sent_consume(db_session):
     message = confirm_sent(db_session, 3, 2, '300')
 
     assert message.is_sent
+
+
+def test_check_available_to_send_all_acknowledged(db_session):
+    assert not is_available_to_send(db_session)
