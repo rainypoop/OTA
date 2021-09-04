@@ -34,6 +34,6 @@ def decode_access_token(token: str) -> TokenData:
         decoded = jwt.decode(token, settings.secret_key, algorithms=[settings.access_token_algorithm])
         return TokenData(**decoded)
     except JWTError:
-        return {}
+        raise InvalidToken
     except ValidationError:
         raise InvalidToken
