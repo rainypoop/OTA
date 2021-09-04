@@ -246,3 +246,103 @@ def test_200_get_oldest_to_send_message_new_user(client, db_session, user_bearer
     }
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json() == expected
+
+
+def test_consume_messages(client, db_session, user_bearer_1, user_bearer_2):
+    body = {
+        'event_id': 100,
+        'phone_number': '9000000002',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 100,
+        'phone_number': '9000000003',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_403_FORBIDDEN
+
+    body = {
+        'event_id': 100,
+        'phone_number': '9000000003',
+        'is_success': False
+    }
+    client.get('/message/to_send', headers=user_bearer_2)
+    resp = client.post('/message/acknowledge', headers=user_bearer_2, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 100,
+        'phone_number': '9000000004',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 200,
+        'phone_number': '9000000001',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 200,
+        'phone_number': '9000000002',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 200,
+        'phone_number': '9000000003',
+        'is_success': False
+    }
+    client.get('/message/to_send', headers=user_bearer_1)
+    resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+    body = {
+        'event_id': 200,
+        'phone_number': '9000000004',
+        'is_success': True
+    }
+    client.get('/message/to_send', headers=user_bearer_2)
+    resp = client.post('/message/acknowledge', headers=user_bearer_2, json=body)
+    assert resp.status_code == status.HTTP_200_OK
+
+
+def test_200_get_message_event_id_100_admin_with_content_all_acknowledged(client, admin_bearer):
+    resp = client.get('/message/status/100/all', headers=admin_bearer)
+
+    expected = {
+        'sent': ['9000000002', '9000000004'],
+        'unsent': ['9000000001', '9000000003'],
+        'message': 'hello2',
+    }
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == expected
+
+
+def test_200_get_message_event_id_200_admin_with_content_all_acknowledged(client, admin_bearer):
+    resp = client.get('/message/status/200/all', headers=admin_bearer)
+
+    expected = {
+        'sent': ['9000000001', '9000000002', '9000000004'],
+        'unsent': ['9000000003'],
+        'message': 'hello4',
+    }
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == expected
