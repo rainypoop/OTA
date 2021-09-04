@@ -112,3 +112,11 @@ def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: 
     except StaleDataError:
         session.rollback()
         raise MessagePhoneNumberNotFound
+
+
+def is_available_to_send(session: Session) -> bool:
+    get_query = session.query(MessagePhoneNumber). \
+        filter(MessagePhoneNumber.is_sent == False). \
+        first()
+
+    return get_query is not None
