@@ -23,6 +23,14 @@ class UsernameTakenError(APIError):
         pass
 
 
+class InvalidAPIKey(APIError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    msg = "Invalid API Key."
+
+    def __init__(self):
+        pass
+
+
 class InvalidUserCredentials(APIError):
     status_code = status.HTTP_401_UNAUTHORIZED
     msg = "Username or password is incorrect."
