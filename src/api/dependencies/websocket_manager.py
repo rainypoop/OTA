@@ -1,9 +1,11 @@
+import asyncio
 from asyncio import Queue
 from typing import Dict
 
 from starlette.websockets import WebSocket
 
 CONNECTION_SUCCESSFUL = "Connection successful"
+CONNECTION_TEST = "Connection test"
 CONNECTION_EXISTING = "Connection existing"
 MESSAGE_AVAILABLE = "Messages available"
 EXPIRED_TOKEN = "Token is expired"
@@ -31,17 +33,17 @@ class WebsocketManager:
     def __init__(self):
         self.active_connections: Dict[str, Client] = {}
 
-    async def connect(self, websocket: WebSocket, client_id: str) -> bool:
+    async def connect(self, websocket: WebSocket, client_id: str):
         await websocket.accept()
         await websocket.send_text(CONNECTION_SUCCESSFUL)
         exist: Client = self.active_connections.get(client_id)
         if exist:
-            # reject new user with the same ID already exist
-            await websocket.send_text(CONNECTION_EXISTING)
-            return False
+            # reject old user and accept new
+            self.active_connections.pop(client_id)
+            self.active_connections[client_id] = Client(websocket=websocket, queue=Queue())
+            await websocket.send_text(CONNECTION_SUCCESSFUL)
         else:
             self.active_connections[client_id] = Client(websocket=websocket, queue=Queue())
-            return True
 
     def disconnect(self, client_id: str):
         if client_id in self.active_connections:
@@ -60,9 +62,12 @@ class WebsocketManager:
         for client in self.active_connections.values():
             await client.queue.put(MESSAGE_AVAILABLE)
 
-    async def get_notif(self, client_id: str):
+    async def get_notif(self, client_id: str) -> None:
         client = self.active_connections.get(client_id)
-        return await client.queue.get()
+        try:
+            await asyncio.wait_for(client.queue.get(), timeout=60)
+        except asyncio.TimeoutError:
+            return
 
 
 websocket_manager = WebsocketManager()
