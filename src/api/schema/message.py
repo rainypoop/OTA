@@ -59,3 +59,8 @@ class MessageAcknowledge(BaseModel):
     @validator('phone_number', each_item=True)
     def convert_to_national_number(cls, value):
         return convert_to_national_number(value)
+
+
+class MessageResendDetails(BaseModel):
+    event_id: int
+    resend_numbers_count: int
