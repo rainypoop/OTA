@@ -125,10 +125,25 @@ def is_available_to_send(session: Session, texter_id: int) -> bool:
     return oldest is not None
 
 
-def resend_by_event_id(session: Session, event_id: int) -> int:
+def resend_by_event_id_all(session: Session, event_id: int) -> int:
     try:
         num_updated = session.query(MessagePhoneNumber). \
             filter(MessagePhoneNumber.event_id == event_id). \
+            update({MessagePhoneNumber.is_sent: False, MessagePhoneNumber.is_finished: False,
+                    MessagePhoneNumber.texter_id: None
+                    })
+        session.commit()
+        return num_updated
+    except IntegrityError:
+        session.rollback()
+        raise MessageConfirmationError
+
+
+def resend_by_event_id_with_list(session: Session, event_id: int, phone_numbers: List[str]) -> int:
+    try:
+        num_updated = session.query(MessagePhoneNumber). \
+            filter(MessagePhoneNumber.event_id == event_id). \
+            filter(MessagePhoneNumber.phone_number.in_(phone_numbers)). \
             update({MessagePhoneNumber.is_sent: False, MessagePhoneNumber.is_finished: False,
                     MessagePhoneNumber.texter_id: None
                     })

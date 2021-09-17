@@ -64,3 +64,12 @@ class MessageAcknowledge(BaseModel):
 class MessageResendDetails(BaseModel):
     event_id: int
     resend_numbers_count: int
+
+
+class MessageResendRequest(BaseModel):
+    event_id: int
+    phone_numbers: conlist(item_type=str, min_items=1)
+
+    @validator('phone_numbers', each_item=True)
+    def convert_to_national_number(cls, value):
+        return convert_to_national_number(value)

@@ -3,16 +3,18 @@ from sqlalchemy.orm import Session
 from starlette.background import BackgroundTasks
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
-    get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, resend_by_event_id
+    get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, resend_by_event_id_all, \
+    resend_by_event_id_with_list
 from src.api.dependencies.database_session import get_db
 from src.api.dependencies.require_roles import RoleChecker
 from src.api.dependencies.requires_access_token import requires_access_token
 from src.api.dependencies.websocket_manager import websocket_manager
 from src.api.models.role import Role
 from src.api.schema.auth import TokenData
-from src.api.schema.message import MessageSchema, MessageStatus, MessageStatusMany, MessageResendDetails
+from src.api.schema.message import MessageSchema, MessageStatus, MessageStatusMany, MessageResendDetails, \
+    MessageResendRequest
 from src.core.exceptions import MessageIDConflict, \
-    MessagePhoneNumberInvalid, InvalidRole, MessageNotFound
+    MessagePhoneNumberInvalid, InvalidRole, MessageNotFound, MessagePhoneNumberNotFound
 from src.core.utils import get_api_error_docs
 
 message_admin_router = APIRouter(tags=['Message Admin'])
@@ -90,13 +92,27 @@ def get_status(event_id: int, phone_number: str, session: Session = Depends(get_
 
 
 @message_admin_router.post(
-    '/resend/{event_id}',
+    '/resend/{event_id}/all',
     response_model=MessageResendDetails,
     dependencies=[Depends(RoleChecker(Role.ADMIN))],
     responses={
         **get_api_error_docs(InvalidRole)
     }
 )
-def resend(event_id: int, session: Session = Depends(get_db)):
-    resend_numbers_count = resend_by_event_id(session, event_id)
+def resend_all(event_id: int, session: Session = Depends(get_db)):
+    resend_numbers_count = resend_by_event_id_all(session, event_id)
     return MessageResendDetails(event_id=event_id, resend_numbers_count=resend_numbers_count)
+
+
+@message_admin_router.post(
+    '/resend',
+    response_model=MessageResendDetails,
+    dependencies=[Depends(RoleChecker(Role.ADMIN))],
+    responses={
+        **get_api_error_docs(InvalidRole),
+        **get_api_error_docs(MessagePhoneNumberNotFound)
+    }
+)
+def resend(phone_list: MessageResendRequest, session: Session = Depends(get_db)):
+    resend_numbers_count = resend_by_event_id_with_list(session, phone_list.event_id, phone_list.phone_numbers)
+    return MessageResendDetails(event_id=phone_list.event_id, resend_numbers_count=resend_numbers_count)

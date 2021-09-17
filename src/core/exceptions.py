@@ -161,7 +161,7 @@ class MessageConfirmationError(APIError):
 
 class MessagePhoneNumberNotFound(APIError):
     status_code = status.HTTP_404_NOT_FOUND
-    msg = f"The phone number/s to confirm is/are not part of the database."
+    msg = f"The phone number/s is/are not part of the database."
 
     def __init__(self):
         pass
