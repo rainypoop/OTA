@@ -123,3 +123,17 @@ def is_available_to_send(session: Session, texter_id: int) -> bool:
         first()
 
     return oldest is not None
+
+
+def resend_by_event_id(session: Session, event_id: int) -> int:
+    try:
+        num_updated = session.query(MessagePhoneNumber). \
+            filter(MessagePhoneNumber.event_id == event_id). \
+            update({MessagePhoneNumber.is_sent: False, MessagePhoneNumber.is_finished: False,
+                    MessagePhoneNumber.texter_id: None
+                    })
+        session.commit()
+        return num_updated
+    except IntegrityError:
+        session.rollback()
+        raise MessageConfirmationError
