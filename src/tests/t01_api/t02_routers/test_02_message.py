@@ -135,7 +135,6 @@ def test_200_get_oldest_to_send_message_user_attempt1_no_ack(client, user_bearer
         'message': 'hello2',
         'phone_number': '9000000001'
     }
-    print(resp.json())
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json() == expected
 
@@ -351,7 +350,7 @@ def test_200_get_message_event_id_200_admin_with_content_all_acknowledged(client
 
 
 def test_200_resend_exisiting_event_id_200(client, db_session, admin_bearer, user_bearer_1, user_bearer_2):
-    resp = client.post('/message/resend/200', headers=admin_bearer)
+    resp = client.post('/message/resend/200/all', headers=admin_bearer)
 
     expected = {
         'event_id': 200,
@@ -361,11 +360,19 @@ def test_200_resend_exisiting_event_id_200(client, db_session, admin_bearer, use
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json() == expected
 
-    test_consume_message_event_id_200(client, db_session, user_bearer_1, user_bearer_2)
+    for i in range(1, 5):
+        body = {
+            'event_id': 200,
+            'phone_number': f'900000000{i}',
+            'is_success': True
+        }
+        client.get('/message/to_send', headers=user_bearer_1)
+        resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+        assert resp.status_code == status.HTTP_200_OK
 
 
 def test_200_resend_missing_event_id_9999999(client, admin_bearer):
-    resp = client.post('/message/resend/9999999', headers=admin_bearer)
+    resp = client.post('/message/resend/9999999/all', headers=admin_bearer)
 
     expected = {
         'event_id': 9999999,
@@ -374,3 +381,53 @@ def test_200_resend_missing_event_id_9999999(client, admin_bearer):
 
     assert resp.status_code == status.HTTP_200_OK
     assert resp.json() == expected
+
+
+def test_200_resend_with_list_exisiting_event_id_200(client, db_session, admin_bearer, user_bearer_1, user_bearer_2):
+    body = {
+        'event_id': 100,
+        'phone_numbers': ['9000000001', '9000000003']
+    }
+    expected = {
+        'event_id': 100,
+        'resend_numbers_count': 2
+    }
+
+    resp = client.post('/message/resend', headers=admin_bearer, json=body)
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == expected
+
+    resp = client.get('/message/status/100/all', headers=admin_bearer)
+
+    assert resp.json()['unsent'] == ['9000000001', '9000000003']
+    assert resp.json()['sent'] == ['9000000002', '9000000004']
+
+    body = {
+        'event_id': 100,
+        'phone_numbers': ['9000000002', '9000000004']
+    }
+    expected = {
+        'event_id': 100,
+        'resend_numbers_count': 2
+    }
+
+    resp = client.post('/message/resend', headers=admin_bearer, json=body)
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == expected
+
+    resp = client.get('/message/status/100/all', headers=admin_bearer)
+
+    assert resp.json()['unsent'] == ['9000000001', '9000000002', '9000000003', '9000000004']
+    assert resp.json()['sent'] == []
+
+    for i in range(1, 5):
+        body = {
+            'event_id': 100,
+            'phone_number': f'900000000{i}',
+            'is_success': True
+        }
+        client.get('/message/to_send', headers=user_bearer_1)
+        resp = client.post('/message/acknowledge', headers=user_bearer_1, json=body)
+        assert resp.status_code == status.HTTP_200_OK

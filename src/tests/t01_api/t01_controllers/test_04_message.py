@@ -2,7 +2,7 @@ import pytest
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
     get_sent_phone_numbers_by_event_id, get_unsent_phone_numbers_by_event_id, get_oldest_to_send_message, confirm_sent, \
-    get_phone_numbers_by_event_id, is_available_to_send, resend_by_event_id
+    get_phone_numbers_by_event_id, is_available_to_send, resend_by_event_id_all, resend_by_event_id_with_list
 from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError, MessageConfirmationError, \
     MessagePhoneNumberInvalid, MessagePhoneNumberNotFound
 
@@ -216,8 +216,8 @@ def test_check_available_to_send_all_acknowledged(db_session):
     assert not is_available_to_send(db_session, 2)
 
 
-def test_resend_existing_event_id(db_session):
-    updated = resend_by_event_id(db_session, 1)
+def test_resend_all_existing_event_id(db_session):
+    updated = resend_by_event_id_all(db_session, 1)
     sent = get_sent_phone_numbers_by_event_id(db_session, 1)
 
     assert len(sent) == 0
@@ -228,7 +228,26 @@ def test_resend_existing_event_id(db_session):
         confirm_sent(db_session, 1, 2, f'{i}', True)
 
 
-def test_resend_missing_event_id(db_session):
-    updated = resend_by_event_id(db_session, 99999)
+def test_resend_all_missing_event_id(db_session):
+    updated = resend_by_event_id_all(db_session, 99999)
 
     assert updated == 0
+
+
+def test_resend_with_list_existing_event_id(db_session):
+    updated = resend_by_event_id_with_list(db_session, 1, ['1', '2'])
+
+    sent = get_sent_phone_numbers_by_event_id(db_session, 1)
+    unsent = get_unsent_phone_numbers_by_event_id(db_session, 1)
+
+    assert len(sent) == 1
+    assert len(unsent) == 2
+    assert updated == 2
+
+    assert unsent[0].phone_number == '1'
+    assert unsent[1].phone_number == '2'
+    assert sent[0].phone_number == '3'
+
+    for i in range(1, 3):
+        get_oldest_to_send_message(db_session, 2)
+        confirm_sent(db_session, 1, 2, f'{i}', True)
