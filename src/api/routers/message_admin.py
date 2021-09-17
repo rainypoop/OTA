@@ -113,6 +113,6 @@ def resend_all(event_id: int, session: Session = Depends(get_db)):
         **get_api_error_docs(MessagePhoneNumberNotFound)
     }
 )
-def resend(phone_list: MessageResendRequest, session: Session = Depends(get_db)):
+def resend_using_list(phone_list: MessageResendRequest, session: Session = Depends(get_db)):
     resend_numbers_count = resend_by_event_id_with_list(session, phone_list.event_id, phone_list.phone_numbers)
     return MessageResendDetails(event_id=phone_list.event_id, resend_numbers_count=resend_numbers_count)
