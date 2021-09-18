@@ -1,3 +1,5 @@
+databases==0.5.2
+databases[mysql]==0.5.2
 pydantic==1.8.2
 python-dotenv==0.19.0
 python-jose[cryptography]==3.3.0
