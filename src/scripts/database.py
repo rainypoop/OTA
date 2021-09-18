@@ -8,16 +8,16 @@ _settings = get_settings()
 
 
 def create():
-    if not database_exists(_settings.database_url):
-        create_database(_settings.database_url)
+    if not database_exists(_settings.database_url_sync):
+        create_database(_settings.database_url_sync)
         print(f'Database `{_settings.database_name}` created!')
 
 
 def drop(force_drop: bool = False):
-    if database_exists(_settings.database_url):
+    if database_exists(_settings.database_url_sync):
         if force_drop or input("Are you sure? (y/n)") == "y":
             if force_drop or input("Are you really sure? (y/n)") == "y":
-                drop_database(_settings.database_url)
+                drop_database(_settings.database_url_sync)
                 print(f'Database `{_settings.database_name}` dropped!')
 
 

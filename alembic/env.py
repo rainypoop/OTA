@@ -25,7 +25,7 @@ from src.api.models import *
 
 target_metadata = Base.metadata
 
-config.set_main_option('sqlalchemy.url', get_settings().database_url.replace('%', '%%'))
+config.set_main_option('sqlalchemy.url', get_settings().database_url_sync.replace('%', '%%'))
 
 
 # other values from the config, defined by the needs of env.py,
