@@ -29,8 +29,6 @@ async def send_message_details(id: uuid.UUID, websocket: WebSocket, token: str):
         session = next(get_db())
         token_data = decode_access_token(token)
 
-        await websocket_manager.get_notif(id)
-
         if is_available_to_send(session, token_data.sub):
             try:
                 oldest = get_oldest_to_send_message(session, token_data.sub)
@@ -45,6 +43,8 @@ async def send_message_details(id: uuid.UUID, websocket: WebSocket, token: str):
                 warning(websocket, f'{e.msg}.')
             except ValidationError as e:
                 warning(websocket, f'{e}')
+        else:
+            await websocket_manager.get_notif(id)
         await asyncio.sleep(1)
 
 
@@ -59,8 +59,7 @@ async def to_send(websocket: WebSocket, token: str = None):
     try:
         if not token:
             raise InvalidToken
-
-        await asyncio.gather(heartbeat(id, 1), send_message_details(id, websocket, token))
+        await asyncio.gather(heartbeat(id, 5), send_message_details(id, websocket, token))
 
     except ConnectionClosed:
         await websocket.close()
