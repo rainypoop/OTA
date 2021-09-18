@@ -20,9 +20,8 @@ depends_on = None
 
 
 def upgrade():
-    from src.orm.db_setup import DBSession
-    for user in USER_SEEDS:
-        create_user(DBSession(), **user)
+    with op.get_context().autocommit_block():
+        op.bulk_insert(User.__table__, USER_SEEDS)
 
 
 def downgrade():
