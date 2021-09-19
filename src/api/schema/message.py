@@ -61,10 +61,6 @@ class MessageToSend(BaseModel):
     def convert_to_national_number(cls, value):
         return convert_to_national_number(value)
 
-    @classmethod
-    def from_orm(cls, obj: MessagePhoneNumber):
-        return cls(event_id=obj.event_id, message=obj.message.message, phone_number=obj.phone_number)
-
 
 class MessageAcknowledge(BaseModel):
     is_success: bool

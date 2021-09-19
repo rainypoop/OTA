@@ -28,9 +28,9 @@ message_texter_router = APIRouter(tags=['Message Texter'])
         NothingToSend.status_code: {'description': NothingToSend.__name__}
     }
 )
-def get_to_send(session: Session = Depends(get_db), tokendata: TokenData = Depends(requires_access_token)):
-    status = get_oldest_to_send_message(session, tokendata.sub)
-    return MessageToSend.from_orm(status)
+async def get_to_send(tokendata: TokenData = Depends(requires_access_token)):
+    oldest = await get_oldest_to_send_message(tokendata.sub)
+    return MessageToSend(**oldest.dict())
 
 
 @message_texter_router.post(
@@ -42,9 +42,8 @@ def get_to_send(session: Session = Depends(get_db), tokendata: TokenData = Depen
         **get_api_error_docs(MessagePhoneNumberNotFound),
     }
 )
-def post_acknowledge(request: Request, ack: MessageAcknowledge, session: Session = Depends(get_db),
-                     tokendata: TokenData = Depends(requires_access_token)):
+async def post_acknowledge(request: Request, ack: MessageAcknowledge,
+                           tokendata: TokenData = Depends(requires_access_token)):
     info(request, f'Confirming message sent to {ack.phone_number} for event id {ack.event_id} .')
-    confirm_sent(session, ack.event_id, tokendata.sub, ack.phone_number, ack.is_success)
-
+    await confirm_sent(ack.event_id, tokendata.sub, ack.phone_number, ack.is_success)
     return ack
