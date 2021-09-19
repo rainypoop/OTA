@@ -25,8 +25,8 @@ auth_router = APIRouter(tags=['Auth'])
 
     }
 )
-def login(request: Request, user: UserIn, session: Session = Depends(get_db)):
+async def login(request: Request, user: UserIn):
     info(request, f'`{user.username}` attempted to log in.')
-    user = authenticate_user(session, user.username, user.password)
-    access_token = create_access_token(user)
+    user = await authenticate_user(user.username, user.password)
+    access_token = await create_access_token(user)
     return Token(jwt=access_token)
