@@ -6,21 +6,22 @@ from src.api.controllers.user import get_user_by_username
 from src.api.dependencies.get_hasher import hasher
 from src.api.models.user import User
 from src.api.schema.auth import TokenData
+from src.api.schema.user import UserSchema
 from src.config.config import get_settings
 from src.core.exceptions import InvalidUserCredentials, InvalidToken, ExpiredToken
 
 settings = get_settings()
 
 
-def authenticate_user(session: Session, username: str, password: str) -> User:
-    user = get_user_by_username(session, username)
+async def authenticate_user(username: str, password: str) -> UserSchema:
+    user = await get_user_by_username(username)
     if hasher.verify(password, user.password):
         return user
     raise InvalidUserCredentials
 
 
-def create_access_token(user: User) -> str:
-    claims = TokenData.from_user(user)
+async def create_access_token(user: UserSchema) -> str:
+    claims = await TokenData.from_user(user)
     claims.sub = str(claims.sub)
 
     encoded_jwt = jwt.encode(claims.dict(), settings.secret_key, algorithm=settings.access_token_algorithm)
