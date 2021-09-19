@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, validator, conlist
 
@@ -10,6 +10,15 @@ class MessageSummarySchema(BaseModel):
     event_id: int
     message: str
     sender_id: int
+
+
+class MessagePhoneNumberSchema(BaseModel):
+    event_id: int
+    texter_id: Optional[int]
+    message: str
+    phone_number: str
+    is_sent: bool
+    is_finished: bool
 
 
 class MessageSendSchema(BaseModel):
