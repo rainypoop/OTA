@@ -80,9 +80,10 @@ async def get_status(event_id: int, phone_number: str):
         **get_api_error_docs(InvalidRole)
     }
 )
-async def resend_all(request: Request, event_id: int):
+async def resend_all(request: Request, event_id: int, background_tasks: BackgroundTasks):
     info(request, f'Resending all messages for event id: {event_id}.')
     await resend_by_event_id_all(event_id)
+    background_tasks.add_task(websocket_manager.put_notif)
     return await get_status_all_by_event_id(event_id)
 
 
@@ -95,7 +96,8 @@ async def resend_all(request: Request, event_id: int):
         **get_api_error_docs(MessagePhoneNumberNotFound)
     }
 )
-async def resend(request: Request, phone_list: MessageResendRequest):
+async def resend(request: Request, phone_list: MessageResendRequest, background_tasks: BackgroundTasks):
     info(request, f'Resending messages for event id: {phone_list.event_id}.')
     await resend_by_event_id_with_list(phone_list.event_id, phone_list.phone_numbers)
+    background_tasks.add_task(websocket_manager.put_notif)
     return await get_status_all_by_event_id(phone_list.event_id)
