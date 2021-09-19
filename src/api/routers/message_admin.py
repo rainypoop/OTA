@@ -12,7 +12,7 @@ from src.api.dependencies.requires_access_token import requires_access_token
 from src.api.dependencies.websocket_manager import websocket_manager
 from src.api.models.role import Role
 from src.api.schema.auth import TokenData
-from src.api.schema.message import MessageSchema, MessageStatus, MessageStatusMany, MessageResendDetails, \
+from src.api.schema.message import MessageSendSchema, MessageStatus, MessageStatusMany, MessageResendDetails, \
     MessageResendRequest
 from src.core.exceptions import MessageIDConflict, \
     MessagePhoneNumberInvalid, InvalidRole, MessageNotFound, MessagePhoneNumberNotFound
@@ -25,7 +25,7 @@ message_admin_router = APIRouter(tags=['Message Admin'])
 @message_admin_router.post(
     '/send',
     status_code=201,
-    response_model=MessageSchema,
+    response_model=MessageSendSchema,
     dependencies=[Depends(RoleChecker(Role.ADMIN))],
     responses={
         **get_api_error_docs(MessageIDConflict),
@@ -33,7 +33,7 @@ message_admin_router = APIRouter(tags=['Message Admin'])
         **get_api_error_docs(InvalidRole)
     }
 )
-async def send(request: Request, message: MessageSchema, background_tasks: BackgroundTasks,
+async def send(request: Request, message: MessageSendSchema, background_tasks: BackgroundTasks,
                session: Session = Depends(get_db),
                tokendata: TokenData = Depends(requires_access_token)
                ):
