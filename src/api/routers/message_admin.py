@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 from starlette.background import BackgroundTasks
 from starlette.requests import Request
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
     resend_by_event_id_all, \
     resend_by_event_id_with_list, get_status_all_by_event_id
-from src.api.dependencies.database_session import get_db
 from src.api.dependencies.require_roles import RoleChecker
 from src.api.dependencies.requires_access_token import requires_access_token
 from src.api.dependencies.websocket_manager import websocket_manager

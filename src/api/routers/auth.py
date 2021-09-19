@@ -1,14 +1,12 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from src.api.controllers.auth import authenticate_user, create_access_token
-from src.api.dependencies.database_session import get_db
 from src.api.dependencies.requires_api_key import get_api_key
 from src.api.schema.auth import Token
 from src.api.schema.user import UserIn
 from src.core.exceptions import InvalidUserCredentials, UserDeletedError, UserNotRegisteredError
-from src.core.logger import logger, info
+from src.core.logger import info
 from src.core.utils import get_api_error_docs
 
 auth_router = APIRouter(tags=['Auth'])

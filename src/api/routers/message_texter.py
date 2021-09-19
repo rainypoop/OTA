@@ -1,10 +1,8 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 from starlette.requests import Request
 
 from src.api.controllers.message import get_oldest_to_send_message, \
     confirm_sent
-from src.api.dependencies.database_session import get_db
 from src.api.dependencies.require_roles import RoleChecker
 from src.api.dependencies.requires_access_token import requires_access_token
 from src.api.models.role import Role
@@ -26,7 +24,8 @@ message_texter_router = APIRouter(tags=['Message Texter'])
         **get_api_error_docs(MessageNotFound),
         **get_api_error_docs(InvalidRole),
         NothingToSend.status_code: {'description': NothingToSend.__name__}
-    }
+    },
+    deprecated=True
 )
 async def get_to_send(tokendata: TokenData = Depends(requires_access_token)):
     oldest = await get_oldest_to_send_message(tokendata.sub)
@@ -40,7 +39,8 @@ async def get_to_send(tokendata: TokenData = Depends(requires_access_token)):
     responses={
         **get_api_error_docs(MessageConfirmationError),
         **get_api_error_docs(MessagePhoneNumberNotFound),
-    }
+    },
+    deprecated=True
 )
 async def post_acknowledge(request: Request, ack: MessageAcknowledge,
                            tokendata: TokenData = Depends(requires_access_token)):
