@@ -8,7 +8,6 @@ from websockets.exceptions import ConnectionClosed
 
 from src.api.controllers.auth import decode_access_token
 from src.api.controllers.message import confirm_sent, get_oldest_to_send_message, is_available_to_send
-from src.api.dependencies.database_session import get_db
 from src.api.dependencies.websocket_manager import websocket_manager, CODE_EXPIRED_TOKEN, CODE_INVALID_TOKEN, \
     CONNECTION_TEST
 from src.api.schema.message import MessageToSend, MessageAcknowledge
@@ -26,19 +25,19 @@ async def heartbeat(client_id: uuid.UUID, interval_seconds: int):
 
 async def send_message_details(id: uuid.UUID, websocket: WebSocket, token: str):
     while True:
-        session = next(get_db())
         token_data = decode_access_token(token)
 
-        if is_available_to_send(session, token_data.sub):
+        if await is_available_to_send(token_data.sub):
             try:
-                oldest = get_oldest_to_send_message(session, token_data.sub)
-                json_string = str(MessageToSend.from_orm(oldest).json())
+                oldest = await get_oldest_to_send_message(token_data.sub)
+                json_string = str(MessageToSend(**oldest.dict()).json())
                 await websocket_manager.notify_client_by_id(id, json_string)
 
                 receive_json = await websocket.receive_json()
                 resp = MessageAcknowledge(**receive_json)
 
-                confirm_sent(session, resp.event_id, token_data.sub, resp.phone_number, resp.is_success)
+                await confirm_sent(resp.event_id, token_data.sub, resp.phone_number, resp.is_success)
+
             except APIError as e:
                 warning(websocket, f'{e.msg}.')
             except ValidationError as e:
