@@ -56,7 +56,7 @@ async def get_sent_status_by_event_id_phone_number(event_id: int, phone_number: 
     return MessagePhoneNumberSchema(**msg)
 
 
-async def get_status_many_by_event_id(event_id: int) -> MessageStatusMany:
+async def get_status_all_by_event_id(event_id: int) -> MessageStatusMany:
     query = select([Message.message]).filter(Message.event_id == event_id).select_from(Message.__table__)
     message = await database.fetch_val(query) or ""
 
@@ -104,7 +104,8 @@ async def confirm_sent(event_id: int, texter_id: int, phone_number: str, is_sent
         join = MessagePhoneNumber.__table__.join(Message, Message.event_id, MessagePhoneNumber.event_id)
         get_query = select([MessagePhoneNumber, Message.message]). \
             filter(MessagePhoneNumber.event_id == event_id). \
-            filter(MessagePhoneNumber.phone_number == phone_number)
+            filter(MessagePhoneNumber.phone_number == phone_number). \
+            select_from(join)
 
         message_phone = await database.fetch_one(get_query)
 

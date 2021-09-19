@@ -1,7 +1,6 @@
 from fastapi import status
 
-from src.api.controllers.user import create_user
-from src.api.schema.message import MessageStatusMany, MessageAcknowledge
+from src.api.schema.message import MessageAcknowledge
 
 
 def test_422_send_message_admin_no_body(client, admin_bearer):
