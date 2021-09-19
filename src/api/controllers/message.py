@@ -1,154 +1,169 @@
+from datetime import datetime
 from typing import List, Union
 
-from sqlalchemy.exc import IntegrityError, DataError
-from sqlalchemy.orm import Session
-from sqlalchemy.orm.exc import StaleDataError
+from pymysql import IntegrityError
+from sqlalchemy import select
 
 from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
+from src.api.schema.message import MessageSummarySchema, MessagePhoneNumberSchema, MessageStatusMany, MessageStatus
 from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
-    MessageConfirmationError, MessagePhoneNumberInvalid, NothingToSend, MessagePhoneNumberNotFound
+    MessageConfirmationError, NothingToSend, MessagePhoneNumberNotFound
+from src.orm.db_setup import database
 
 
-def create_message(session: Session, event_id: int, message: str, phone_numbers: List[str], sender_id: int) -> Message:
+async def create_message(event_id: int, message: str, phone_numbers: List[str], sender_id: int):
     try:
-        msg = Message(event_id=event_id, message=message, sender_id=sender_id)
+        values = {
+            Message.message.name: message,
+            Message.event_id.name: event_id,
+            Message.sender_id.name: sender_id,
+            Message.created_at.name: datetime.utcnow(),
+            Message.updated_at.name: datetime.utcnow()
+        }
+        query = Message.__table__.insert(values=values)
+        await database.execute(query)
 
         event_phones = [
-            {'event_id': event_id, 'phone_number': p} for p in phone_numbers
+            {
+                MessagePhoneNumber.event_id.name: event_id,
+                MessagePhoneNumber.phone_number.name: p,
+                MessagePhoneNumber.is_sent.name: False,
+                MessagePhoneNumber.is_finished.name: False
+            } for p in set(phone_numbers)
         ]
 
-        session.add(msg)
-        session.flush()
+        query = MessagePhoneNumber.__table__.insert()
+        await database.execute_many(query, event_phones)
 
-        session.bulk_insert_mappings(MessagePhoneNumber, event_phones)
-        session.commit()
-
-        return msg
     except IntegrityError:
-        session.rollback()
         raise MessageIDConflict
-    except DataError:
-        session.rollback()
-        raise MessagePhoneNumberInvalid
 
 
-def get_phone_numbers_by_event_id(session: Session, event_id: int) -> List[MessagePhoneNumber]:
-    return session.query(MessagePhoneNumber).filter(MessagePhoneNumber.event_id == event_id).all()
-
-
-def get_sent_status_by_event_id_phone_number(session: Session, event_id: int, phone_number: str) -> MessagePhoneNumber:
-    msg: MessagePhoneNumber = session.query(MessagePhoneNumber). \
+async def get_sent_status_by_event_id_phone_number(event_id: int, phone_number: str) -> MessageStatus:
+    join = MessagePhoneNumber.__table__.join(Message, MessagePhoneNumber.event_id == Message.event_id)
+    query = select([MessagePhoneNumber, Message.message, MessagePhoneNumber.is_sent.label('status')]). \
         filter(MessagePhoneNumber.event_id == event_id). \
         filter(MessagePhoneNumber.phone_number == phone_number). \
-        first()
+        select_from(join)
+
+    msg = await database.fetch_one(query)
 
     if msg is None:
         raise MessageNotFound
 
-    return msg
+    return MessageStatus(**msg)
 
 
-def get_sent_phone_numbers_by_event_id(session: Session, event_id: int) -> List[MessagePhoneNumber]:
-    sent: MessagePhoneNumber = session.query(MessagePhoneNumber). \
+async def get_status_all_by_event_id(event_id: int) -> MessageStatusMany:
+    query = select([Message.message]).filter(Message.event_id == event_id).select_from(Message.__table__)
+    message = await database.fetch_val(query) or ""
+
+    query = MessagePhoneNumber.__table__.select(). \
         filter(MessagePhoneNumber.event_id == event_id). \
-        filter(MessagePhoneNumber.is_sent == True). \
-        all()
+        filter(MessagePhoneNumber.is_sent == True)
+    sent = [s[MessagePhoneNumber.phone_number.name] async for s in database.iterate(query)]
 
-    return sent
-
-
-def get_unsent_phone_numbers_by_event_id(session: Session, event_id: int) -> List[MessagePhoneNumber]:
-    sent: MessagePhoneNumber = session.query(MessagePhoneNumber). \
+    query = MessagePhoneNumber.__table__.select(). \
         filter(MessagePhoneNumber.event_id == event_id). \
-        filter(MessagePhoneNumber.is_sent == False). \
-        all()
+        filter(MessagePhoneNumber.is_sent == False)
+    unsent = [s[MessagePhoneNumber.phone_number.name] async for s in database.iterate(query)]
 
-    return sent
+    return MessageStatusMany(**locals())
 
 
-def get_oldest_to_send_message(session: Session, texter_id: int) -> MessagePhoneNumber:
+async def get_oldest_to_send_message(texter_id: int) -> MessagePhoneNumberSchema:
     try:
-        get_query = session.query(MessagePhoneNumber). \
-            filter(((MessagePhoneNumber.is_finished == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
-                MessagePhoneNumber.texter_id == None))
+        join = MessagePhoneNumber.__table__.join(Message, MessagePhoneNumber.event_id == Message.event_id)
+        get_query = select(
+            [MessagePhoneNumber, Message.message],
+            whereclause=((MessagePhoneNumber.is_finished == False) & (MessagePhoneNumber.texter_id == texter_id)) |
+                        (MessagePhoneNumber.texter_id == None)
+        ) \
+            .select_from(join)
 
-        messagePhoneNumber = get_query.first()
+        message_phone_number = await database.fetch_one(query=get_query)
 
-        if messagePhoneNumber is not None:
-            messagePhoneNumber.texter_id = texter_id
-            session.commit()
-            return messagePhoneNumber
+        if message_phone_number is not None:
+            message_phone_number = MessagePhoneNumberSchema(**message_phone_number)
+            update_query = MessagePhoneNumber.__table__.update(). \
+                filter(MessagePhoneNumber.event_id == message_phone_number.event_id). \
+                filter(MessagePhoneNumber.phone_number == message_phone_number.phone_number)
+            await database.execute(update_query, {MessagePhoneNumber.texter_id.name: texter_id})
+            message_phone_number.texter_id = texter_id
+            return message_phone_number
 
         raise NothingToSend
     except IntegrityError:
-        session.rollback()
         raise MessageOwnershipError
 
 
-def confirm_sent(session: Session, event_id: int, texter_id: int, phone_number: str,
-                 is_sent: bool) -> MessagePhoneNumber:
+async def confirm_sent(event_id: int, texter_id: int, phone_number: str, is_sent: bool) -> MessagePhoneNumberSchema:
     try:
-        messagePhone = session.query(MessagePhoneNumber). \
+        join = MessagePhoneNumber.__table__.join(Message, Message.event_id, MessagePhoneNumber.event_id)
+        get_query = select([MessagePhoneNumber, Message.message]). \
             filter(MessagePhoneNumber.event_id == event_id). \
             filter(MessagePhoneNumber.phone_number == phone_number). \
-            first()
+            select_from(join)
 
-        if messagePhone is not None:
-            if messagePhone.texter_id == texter_id:
-                if not messagePhone.is_finished:
-                    messagePhone.is_finished = True
-                    messagePhone.is_sent = is_sent
-                    session.commit()
-                    return messagePhone
+        message_phone = await database.fetch_one(get_query)
+
+        if message_phone is not None:
+            message_phone = MessagePhoneNumberSchema(**message_phone)
+            if message_phone.texter_id == texter_id:
+                if not message_phone.is_finished:
+                    update_query = MessagePhoneNumber.__table__.update(). \
+                        filter(MessagePhoneNumber.event_id == event_id). \
+                        filter(MessagePhoneNumber.phone_number == phone_number). \
+                        filter(MessagePhoneNumber.texter_id == texter_id)
+
+                    await database.execute(update_query, {
+                        MessagePhoneNumber.is_finished.name: True,
+                        MessagePhoneNumber.is_sent.name: is_sent
+                    })
+                    message_phone.is_finished = True
+                    message_phone.is_sent = is_sent
+                    return message_phone
                 else:
                     raise MessageAlreadyConfirmed
             else:
                 raise MessageOwnershipError
-
         raise MessageNotFound
     except IntegrityError:
-        session.rollback()
         raise MessageConfirmationError
-    except StaleDataError:
-        session.rollback()
-        raise MessagePhoneNumberNotFound
 
 
-def is_available_to_send(session: Session, texter_id: int) -> bool:
-    oldest = session.query(MessagePhoneNumber). \
+async def is_available_to_send(texter_id: int) -> bool:
+    query = MessagePhoneNumber.__table__.select(). \
         filter(((MessagePhoneNumber.is_finished == False) & (MessagePhoneNumber.texter_id == texter_id)) | (
-            MessagePhoneNumber.texter_id == None)). \
-        first()
-
+            MessagePhoneNumber.texter_id == None))
+    oldest = await database.fetch_one(query)
     return oldest is not None
 
 
-def resend_by_event_id_all(session: Session, event_id: int) -> int:
+async def resend_by_event_id_all(event_id: int) -> None:
     try:
-        num_updated = session.query(MessagePhoneNumber). \
-            filter(MessagePhoneNumber.event_id == event_id). \
-            update({MessagePhoneNumber.is_sent: False, MessagePhoneNumber.is_finished: False,
-                    MessagePhoneNumber.texter_id: None
-                    })
-        session.commit()
-        return num_updated
+        query = MessagePhoneNumber.__table__.update(). \
+            filter(MessagePhoneNumber.event_id == event_id)
+        await database.execute(query, {
+            MessagePhoneNumber.is_sent.name: False,
+            MessagePhoneNumber.is_finished.name: False,
+            MessagePhoneNumber.texter_id.name: None
+        })
     except IntegrityError:
-        session.rollback()
         raise MessageConfirmationError
 
 
-def resend_by_event_id_with_list(session: Session, event_id: int, phone_numbers: List[str]) -> int:
+async def resend_by_event_id_with_list(event_id: int, phone_numbers: List[str]) -> None:
     try:
-        num_updated = session.query(MessagePhoneNumber). \
+        query = MessagePhoneNumber.__table__.update(). \
             filter(MessagePhoneNumber.event_id == event_id). \
-            filter(MessagePhoneNumber.phone_number.in_(phone_numbers)). \
-            update({MessagePhoneNumber.is_sent: False, MessagePhoneNumber.is_finished: False,
-                    MessagePhoneNumber.texter_id: None
-                    })
-        session.commit()
-        return num_updated
+            filter(MessagePhoneNumber.phone_number.in_(phone_numbers))
+        await database.execute(query, {
+            MessagePhoneNumber.is_sent.name: False,
+            MessagePhoneNumber.is_finished.name: False,
+            MessagePhoneNumber.texter_id.name: None
+        })
     except IntegrityError:
-        session.rollback()
         raise MessageConfirmationError

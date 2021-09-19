@@ -53,8 +53,17 @@ class Settings(BaseModel):
     api_metadata: Optional[APIMetadata]
 
     @property
-    def database_url(self) -> str:
+    def database_url_sync(self) -> str:
         return f"mysql+pymysql://" \
+               f"{self.database_username}" \
+               f"{':' + urllib.parse.quote_plus(self.database_password) if self.database_password else ''}" \
+               f"@{self.database_host}" \
+               f"{':' + str(self.database_port) if self.database_port else ''}" \
+               f"/{self.database_name}"
+
+    @property
+    def database_url_async(self) -> str:
+        return f"mysql://" \
                f"{self.database_username}" \
                f"{':' + urllib.parse.quote_plus(self.database_password) if self.database_password else ''}" \
                f"@{self.database_host}" \

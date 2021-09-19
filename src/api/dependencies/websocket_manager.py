@@ -7,6 +7,7 @@ from starlette.websockets import WebSocket
 CONNECTION_SUCCESSFUL = "Connection successful"
 CONNECTION_TEST = "Connection test"
 CONNECTION_EXISTING = "Connection existing"
+MESSAGE_SENDING = "Message is sending"
 MESSAGE_AVAILABLE = "Messages available"
 EXPIRED_TOKEN = "Token is expired"
 INVALID_TOKEN = "Token is invalid"

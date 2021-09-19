@@ -1,55 +1,56 @@
-from datetime import datetime
-
 import pytest
 
-from src.api.controllers.role import create_role, get_role_by_id, get_role_by_name
+from src.api.controllers.role import create_role, get_role_by_id, get_role_by_name, delete_role_by_id
 from src.core.exceptions import ResourceDuplicateError, ResourceNotFoundError, ResourceDeletedError
 
 
-def test_create_role_new(db_session):
-    new_role = create_role(db_session, 'new_role')
-    assert new_role is not None
-    assert new_role.role == 'new_role'
+@pytest.mark.asyncio
+async def test_create_role_new():
+    await create_role('new_role')
 
 
-def test_create_role_existing(db_session):
+@pytest.mark.asyncio
+async def test_create_role_existing():
     with pytest.raises(ResourceDuplicateError):
-        create_role(db_session, 'new_role')
+        await create_role('new_role')
 
 
-def test_get_existing_role_by_id(db_session):
-    admin = get_role_by_id(db_session, 1)
+@pytest.mark.asyncio
+async def test_get_existing_role_by_id():
+    admin = await get_role_by_id(1)
     assert admin.role is not None
     assert admin.role == 'admin'
     assert admin.id == 1
 
 
-def test_get_missing_role_by_id(db_session):
+@pytest.mark.asyncio
+async def test_get_missing_role_by_id():
     with pytest.raises(ResourceNotFoundError):
-        get_role_by_id(db_session, 999)
+        await get_role_by_id(999)
 
 
-def test_get_existing_role_by_name(db_session):
-    admin = get_role_by_name(db_session, 'admin')
+@pytest.mark.asyncio
+async def test_get_existing_role_by_name():
+    admin = await get_role_by_name('admin')
     assert admin.role is not None
     assert admin.role == 'admin'
     assert admin.id == 1
 
 
-def test_get_missing_role_by_name(db_session):
+@pytest.mark.asyncio
+async def test_get_missing_role_by_name():
     with pytest.raises(ResourceNotFoundError):
-        get_role_by_name(db_session, 'not existing')
+        await get_role_by_name('not existing')
 
 
-def test_get_deleted_role_by_id(db_session):
-    new_role = get_role_by_id(db_session, 3)
-    new_role.deleted_at = datetime.utcnow()
-    db_session.commit()
-
+@pytest.mark.asyncio
+async def test_get_deleted_role_by_id(db_session):
     with pytest.raises(ResourceDeletedError):
-        get_role_by_id(db_session, 3)
+        await delete_role_by_id(3)
+        await get_role_by_id(3)
 
 
-def test_get_deleted_role_by_name(db_session):
+@pytest.mark.asyncio
+async def test_get_deleted_role_by_name(db_session):
     with pytest.raises(ResourceDeletedError):
-        get_role_by_name(db_session, 'new_role')
+        await get_role_by_name('new_role')

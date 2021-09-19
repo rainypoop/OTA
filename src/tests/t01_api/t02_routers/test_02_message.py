@@ -1,7 +1,6 @@
 from fastapi import status
 
-from src.api.controllers.user import create_user
-from src.api.schema.message import MessageStatusMany, MessageAcknowledge
+from src.api.schema.message import MessageAcknowledge
 
 
 def test_422_send_message_admin_no_body(client, admin_bearer):
@@ -353,8 +352,9 @@ def test_200_resend_exisiting_event_id_200(client, db_session, admin_bearer, use
     resp = client.post('/message/resend/200/all', headers=admin_bearer)
 
     expected = {
-        'event_id': 200,
-        'resend_numbers_count': 4
+        'message': 'hello4',
+        'sent': [],
+        'unsent': ['9000000001', '9000000002', '9000000003', '9000000004']
     }
 
     assert resp.status_code == status.HTTP_200_OK
@@ -375,8 +375,9 @@ def test_200_resend_missing_event_id_9999999(client, admin_bearer):
     resp = client.post('/message/resend/9999999/all', headers=admin_bearer)
 
     expected = {
-        'event_id': 9999999,
-        'resend_numbers_count': 0
+        'message': '',
+        'sent': [],
+        'unsent': []
     }
 
     assert resp.status_code == status.HTTP_200_OK
@@ -389,8 +390,9 @@ def test_200_resend_with_list_exisiting_event_id_200(client, db_session, admin_b
         'phone_numbers': ['9000000001', '9000000003']
     }
     expected = {
-        'event_id': 100,
-        'resend_numbers_count': 2
+        'message': 'hello2',
+        'sent': ['9000000002', '9000000004'],
+        'unsent': ['9000000001', '9000000003']
     }
 
     resp = client.post('/message/resend', headers=admin_bearer, json=body)
@@ -408,8 +410,9 @@ def test_200_resend_with_list_exisiting_event_id_200(client, db_session, admin_b
         'phone_numbers': ['9000000002', '9000000004']
     }
     expected = {
-        'event_id': 100,
-        'resend_numbers_count': 2
+        'message': 'hello2',
+        'sent': [],
+        'unsent': ['9000000001', '9000000002', '9000000003', '9000000004']
     }
 
     resp = client.post('/message/resend', headers=admin_bearer, json=body)

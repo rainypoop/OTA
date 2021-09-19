@@ -2,53 +2,57 @@ from datetime import datetime
 
 import pytest
 
-from src.api.controllers.user import create_user, get_user_by_id, get_user_by_username
+from src.api.controllers.user import create_user, get_user_by_id, get_user_by_username, delete_user_by_id
 from src.core.exceptions import UsernameTakenError, UserNotRegisteredError, UserDeletedError
 
 
-def test_create_user_new(db_session):
-    new_user = create_user(db_session, 'new_user', 'password', 'admin')
-    assert new_user is not None
+@pytest.mark.asyncio
+async def test_create_user_new():
+    await create_user('new_user', 'password', 'admin')
 
 
-def test_user_user_existing(db_session):
+@pytest.mark.asyncio
+async def test_user_user_existing():
     with pytest.raises(UsernameTakenError):
-        create_user(db_session, 'new_user', 'password', 'admin')
+        await create_user('new_user', 'password', 'admin')
 
 
-def test_get_existing_user_by_id(db_session):
-    admin = get_user_by_id(db_session, 1)
+@pytest.mark.asyncio
+async def test_get_existing_user_by_id():
+    admin = await get_user_by_id(1)
     assert admin is not None
     assert admin.username == 'admin'
     assert admin.id == 1
 
 
-def test_get_missing_user_by_id(db_session):
+@pytest.mark.asyncio
+async def test_get_missing_user_by_id():
     with pytest.raises(UserNotRegisteredError):
-        get_user_by_id(db_session, 999)
+        await get_user_by_id(999)
 
 
-def test_get_existing_user_by_username(db_session):
-    admin = get_user_by_username(db_session, 'admin')
+@pytest.mark.asyncio
+async def test_get_existing_user_by_username():
+    admin = await get_user_by_username('admin')
     assert admin is not None
     assert admin.username == 'admin'
     assert admin.id == 1
 
 
-def test_get_missing_user_by_username(db_session):
+@pytest.mark.asyncio
+async def test_get_missing_user_by_username():
     with pytest.raises(UserNotRegisteredError):
-        get_user_by_username(db_session, 'not existing')
+        await get_user_by_username('not existing')
 
 
-def test_get_deleted_user_by_id(db_session):
-    new_user = get_user_by_id(db_session, 4)
-    new_user.deleted_at = datetime.utcnow()
-    db_session.commit()
-
+@pytest.mark.asyncio
+async def test_get_deleted_user_by_id():
     with pytest.raises(UserDeletedError):
-        get_user_by_id(db_session, 4)
+        await delete_user_by_id(4)
+        await get_user_by_id(4)
 
 
-def test_get_deleted_user_by_username(db_session):
+@pytest.mark.asyncio
+async def test_get_deleted_user_by_username():
     with pytest.raises(UserDeletedError):
-        get_user_by_username(db_session, 'user3')
+        await get_user_by_username('user3')

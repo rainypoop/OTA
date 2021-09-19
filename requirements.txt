@@ -1,3 +1,5 @@
+databases==0.5.2
+databases[mysql]==0.5.2
 pydantic==1.8.2
 python-dotenv==0.19.0
 python-jose[cryptography]==3.3.0
@@ -12,7 +14,8 @@ starlette==0.14.2
 toml==0.10.2
 uvicorn==0.15.0
 pytest==6.2.4
+pytest-asyncio==0.15.1
 requests==2.26.0
-PyMySQL==1.0.2
+PyMySQL==0.9.3
 phonenumbers==8.12.31
 websockets==9.1

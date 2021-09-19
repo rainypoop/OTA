@@ -9,6 +9,7 @@ from src.api.routers.message_websocket import message_websocket_router
 from src.api.routers.ping import ping_router
 from src.config.config import get_settings
 from src.core.exceptions import APIError
+from src.orm.db_setup import database
 
 settings = get_settings()
 
@@ -25,6 +26,14 @@ def get_app() -> FastAPI:
 
     # Add exception handlers
     app.add_exception_handler(APIError, api_error_handler)
+
+    @app.on_event('startup')
+    async def startup():
+        await database.connect()
+
+    @app.on_event('shutdown')
+    async def shutdown():
+        await database.disconnect()
 
     return app
 
