@@ -1,4 +1,5 @@
 import asyncio
+import json
 import uuid
 
 from fastapi import APIRouter
@@ -9,7 +10,7 @@ from websockets.exceptions import ConnectionClosed
 from src.api.controllers.auth import decode_access_token
 from src.api.controllers.message import confirm_sent, get_oldest_to_send_message, is_available_to_send
 from src.api.dependencies.websocket_manager import websocket_manager, CODE_EXPIRED_TOKEN, CODE_INVALID_TOKEN, \
-    CONNECTION_TEST
+    CONNECTION_TEST, MESSAGE_SENDING
 from src.api.schema.message import MessageToSend, MessageAcknowledge
 from src.core.exceptions import InvalidToken, ExpiredToken, APIError
 from src.core.logger import info, warning
@@ -33,8 +34,11 @@ async def send_message_details(id: uuid.UUID, websocket: WebSocket, token: str):
                 json_string = str(MessageToSend(**oldest.dict()).json())
                 await websocket_manager.notify_client_by_id(id, json_string)
 
-                receive_json = await websocket.receive_json()
-                resp = MessageAcknowledge(**receive_json)
+                text = await websocket.receive_text()
+                if text == MESSAGE_SENDING:
+                    continue
+                else:
+                    resp = MessageAcknowledge(**json.loads(text))
 
                 await confirm_sent(resp.event_id, token_data.sub, resp.phone_number, resp.is_success)
 
@@ -42,9 +46,11 @@ async def send_message_details(id: uuid.UUID, websocket: WebSocket, token: str):
                 warning(websocket, f'{e.msg}.')
             except ValidationError as e:
                 warning(websocket, f'{e}')
+            finally:
+                await asyncio.sleep(1)
         else:
             await websocket_manager.get_notif(id)
-        await asyncio.sleep(1)
+
 
 
 @message_websocket_router.websocket(
