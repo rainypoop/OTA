@@ -7,7 +7,7 @@ from sqlalchemy import select
 from src.api.models import *
 from src.api.models.message import Message
 from src.api.models.message_phone_num import MessagePhoneNumber
-from src.api.schema.message import MessageSummarySchema, MessagePhoneNumberSchema, MessageStatusMany
+from src.api.schema.message import MessageSummarySchema, MessagePhoneNumberSchema, MessageStatusMany, MessageStatus
 from src.core.exceptions import MessageIDConflict, MessageOwnershipError, MessageNotFound, MessageAlreadyConfirmed, \
     MessageConfirmationError, NothingToSend, MessagePhoneNumberNotFound
 from src.orm.db_setup import database
@@ -41,9 +41,9 @@ async def create_message(event_id: int, message: str, phone_numbers: List[str], 
         raise MessageIDConflict
 
 
-async def get_sent_status_by_event_id_phone_number(event_id: int, phone_number: str) -> MessagePhoneNumberSchema:
+async def get_sent_status_by_event_id_phone_number(event_id: int, phone_number: str) -> MessageStatus:
     join = MessagePhoneNumber.__table__.join(Message, MessagePhoneNumber.event_id == Message.event_id)
-    query = select([MessagePhoneNumber, Message.message]). \
+    query = select([MessagePhoneNumber, Message.message, MessagePhoneNumber.is_sent.label('status')]). \
         filter(MessagePhoneNumber.event_id == event_id). \
         filter(MessagePhoneNumber.phone_number == phone_number). \
         select_from(join)
@@ -53,7 +53,7 @@ async def get_sent_status_by_event_id_phone_number(event_id: int, phone_number: 
     if msg is None:
         raise MessageNotFound
 
-    return MessagePhoneNumberSchema(**msg)
+    return MessageStatus(**msg)
 
 
 async def get_status_all_by_event_id(event_id: int) -> MessageStatusMany:

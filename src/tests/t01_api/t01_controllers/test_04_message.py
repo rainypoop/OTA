@@ -2,7 +2,7 @@ import pytest
 
 from src.api.controllers.message import create_message, get_sent_status_by_event_id_phone_number, \
     get_oldest_to_send_message, confirm_sent, is_available_to_send, resend_by_event_id_all, \
-    resend_by_event_id_with_list, get_status_many_by_event_id
+    resend_by_event_id_with_list, get_status_all_by_event_id
 from src.core.exceptions import MessageIDConflict, MessageNotFound, MessageOwnershipError
 
 
@@ -56,12 +56,12 @@ async def test_get_sent_status_by_event_id_phone_number_valid():
 
     assert status.event_id == 1
     assert status.phone_number == '9000000001'
-    assert status.is_sent is False
+    assert status.status is False
 
 
 @pytest.mark.asyncio
 async def test_get_overall_status_by_event_id():
-    status = await get_status_many_by_event_id(1)
+    status = await get_status_all_by_event_id(1)
 
     assert len(status.sent) == 0
     assert len(status.unsent) == 3
@@ -131,7 +131,7 @@ async def test_confirm_sent_valid():
 
 @pytest.mark.asyncio
 async def test_get_sent_phone_numbers_by_event_id_acknowledged():
-    status = await get_status_many_by_event_id(1)
+    status = await get_status_all_by_event_id(1)
 
     assert status.message == 'hi1'
     assert len(status.sent) == 1
@@ -208,7 +208,7 @@ async def test_check_available_to_send_all_acknowledged():
 @pytest.mark.asyncio
 async def test_resend_all_existing_event_id():
     await resend_by_event_id_all(1)
-    status = await get_status_many_by_event_id(1)
+    status = await get_status_all_by_event_id(1)
 
     assert len(status.sent) == 0
 
@@ -226,7 +226,7 @@ async def test_resend_all_missing_event_id():
 async def test_resend_with_list_existing_event_id():
     await resend_by_event_id_with_list(1, ['9000000001', '9000000002'])
 
-    status = await get_status_many_by_event_id(1)
+    status = await get_status_all_by_event_id(1)
 
     assert len(status.sent) == 1
     assert len(status.unsent) == 2
