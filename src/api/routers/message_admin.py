@@ -99,3 +99,4 @@ async def resend(request: Request, phone_list: MessageResendRequest, background_
     await resend_by_event_id_with_list(phone_list.event_id, phone_list.phone_numbers)
     background_tasks.add_task(websocket_manager.put_notif)
     return await get_status_all_by_event_id(phone_list.event_id)
+
