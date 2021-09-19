@@ -6,6 +6,12 @@ from src.api.models.message_phone_num import MessagePhoneNumber
 from src.core.utils import convert_to_national_number
 
 
+class MessageSummarySchema(BaseModel):
+    event_id: int
+    message: str
+    sender_id: int
+
+
 class MessageSendSchema(BaseModel):
     event_id: int
     message: str
