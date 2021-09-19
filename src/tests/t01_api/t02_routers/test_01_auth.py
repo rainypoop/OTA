@@ -1,8 +1,10 @@
+import asyncio
 from datetime import datetime
 
+import pytest
 from fastapi import status
 
-from src.api.controllers.user import create_user
+from src.api.controllers.user import create_user, get_user_by_username, delete_user_by_id
 from src.tests.fixtures.db_setup import db_session
 
 
@@ -96,10 +98,13 @@ def test_404_auth_login_api_key_missing_username(client):
     assert resp.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_410_auth_login_api_key_deleted_username(client, db_session):
-    create_user(db_session, 'deleted_user_auth_crud', '123456', 'admin').deleted_at = datetime.now()
-    db_session.commit()
+def test_410_auth_login_api_key_deleted_username(client):
+    async def create_and_delete():
+        await create_user('deleted_user_auth_crud', '123456', 'admin')
+        user = await get_user_by_username('deleted_user_auth_crud')
+        await delete_user_by_id(user.id)
 
+    asyncio.get_event_loop().run_until_complete(create_and_delete())
     header = {
         'x-api-key': 'secret'
     }
