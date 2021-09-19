@@ -65,7 +65,7 @@ class WebsocketManager:
     async def get_notif(self, client_id: str) -> None:
         client = self.active_connections.get(client_id)
         try:
-            await asyncio.wait_for(client.queue.get(), timeout=10)
+            await asyncio.wait_for(client.queue.get(), timeout=60)
         except asyncio.TimeoutError:
             return
 
