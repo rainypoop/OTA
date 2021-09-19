@@ -1,2 +1,2 @@
-update.bat
-start.bat
+call update.bat
+call start.bat
