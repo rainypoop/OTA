@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from src.orm.db_setup import DBSession
+from src.orm.db_setup import DBSession, database
 from src.scripts.database import create, migrate, drop
 
 
@@ -11,7 +11,7 @@ def db_setup_teardown():
     create()
     migrate()
     yield
-    drop(force_drop=True)
+    # drop(force_drop=True)
 
 
 @pytest.fixture

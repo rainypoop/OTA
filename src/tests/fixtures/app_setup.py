@@ -1,7 +1,24 @@
+import asyncio
+
 import pytest
 from starlette.testclient import TestClient
 
 from src.main import get_app
+from src.orm.db_setup import database
+
+
+@pytest.fixture(scope='session')
+def event_loop():
+    loop = asyncio.get_event_loop_policy().new_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest.fixture(scope='session', autouse=True)
+async def connect_async(event_loop):
+    await database.connect()
+    yield
+    await database.disconnect()
 
 
 @pytest.fixture(scope='session')
