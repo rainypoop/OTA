@@ -24,7 +24,8 @@ async def create_access_token(user: UserSchema) -> str:
     claims = await TokenData.from_user(user)
     claims.sub = str(claims.sub)
 
-    encoded_jwt = jwt.encode(claims.dict(), settings.secret_key, algorithm=settings.access_token_algorithm)
+    encoded_jwt = jwt.encode(claims.dict(exclude_none=True), settings.secret_key,
+                             algorithm=settings.access_token_algorithm)
     return encoded_jwt
 
 
