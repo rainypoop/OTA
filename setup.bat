@@ -1,7 +1,21 @@
 @echo off
 if exist venv\ (
   echo venv already exists
+  call venv\Scripts\activate
+
+  echo.
+  echo Attempting to create the database
   python manage.py create_db
+
+  echo.
+  echo Migrating to latest db version
+  python manage.py migrate_db
+  echo Done!
+
+  echo.
+  echo Press any key to exit . . .
+  pause>nul
+  exit
 ) else (
   echo Creating virtualenv venv
   python -m venv venv
