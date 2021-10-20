@@ -1,3 +1,4 @@
+import asyncio
 from argparse import ArgumentParser
 
 import uvicorn
@@ -78,6 +79,34 @@ def reset_db(args):
 def start(args):
     from src.main import get_app
     uvicorn.run(get_app(), host="0.0.0.0", port=get_settings().port, log_level="info")
+
+
+@subcommand(
+    [argument("-u", "--username", help="The username of the new user, max length is 30.", required=True),
+     argument("-p", "--password", help="The password of the new user, min length is 6.", required=True)
+     ])
+def create_user(args):
+    from src.orm.db_setup import database
+    from src.api.controllers.user import create_user as c_u
+    from src.core.exceptions import UsernameTakenError
+
+    if len(args.username.strip()) > 30:
+        print("Max username length is 30.")
+        return
+
+    if len(args.password.strip()) < 6:
+        print("Min password length is 6.")
+        return
+
+    async def task():
+        try:
+            await database.connect()
+            await c_u(username=args.username.strip(), password=args.password.strip(), role='texter')
+            print(f"{args.username} added successfully!")
+        except UsernameTakenError:
+            print("Username is already taken.")
+
+    asyncio.get_event_loop().run_until_complete(task())
 
 
 if __name__ == "__main__":
