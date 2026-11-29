@@ -96,3 +96,7 @@ python3 scripts/plots.py    # plots/
 ```
 
 Netlist: [ota.sp](ota.sp). Model wrappers: `models_tt.spice` and the other corners.
+
+## Todo
+
+- Update the ngspice to version 42, and use the latest python version.
