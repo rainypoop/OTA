@@ -4,6 +4,8 @@ A transistor-level operational transconductance amplifier designed with the gm/I
 
 Schematic-level design only: no layout, no post-layout extraction, ideal bias current source.
 
+Designed and simulated in October 2023 (initial commit); the Todo section at the end was added in November 2026.
+
 ![Schematic](plots/schematic.png)
 
 ## Results
